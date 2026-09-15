@@ -83,7 +83,7 @@
 .admin-main { min-width: 0; }
 .admin-mobile-header, .admin-bottom-nav { display: none; }
 
-.admin-view { width: min(100%, 76rem); margin: 0 auto; padding: 2.25rem clamp(1rem, 3vw, 2.5rem) 4rem; animation: viewEnter 300ms ease both; }
+.admin-view { width: min(100%, 76rem); margin: 0 auto; padding: 2.25rem clamp(1rem, 3vw, 2.5rem) 4rem; animation: viewEnter 300ms ease backwards; }
 .admin-view__header { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; margin-bottom: 1.75rem; }
 .admin-view__header h1 { margin: 0; font-size: clamp(1.65rem, 3vw, 2.3rem); letter-spacing: -0.045em; }
 .admin-view__header p:last-child { margin: 0.4rem 0 0; color: var(--muted); font-size: 0.8rem; }
@@ -153,7 +153,7 @@
 
 .admin-modal-backdrop { position: fixed; z-index: 60; inset: 0; display: grid; place-items: center; padding: 1rem; background: rgba(3, 4, 9, 0.76); backdrop-filter: blur(5px); }
 .admin-modal { width: min(100%, 30rem); padding: 1.25rem; border: 1px solid var(--border); border-radius: 1rem; background: var(--surface); box-shadow: 0 24px 80px rgba(0, 0, 0, 0.48); }
-.admin-modal--appointment { max-height: calc(100vh - 2rem); overflow-y: auto; }
+.admin-modal--appointment { max-height: calc(100vh - 2rem); max-height: calc(100dvh - 2rem); overflow-y: auto; overscroll-behavior: contain; }
 .admin-modal__header { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; margin-bottom: 1.25rem; }
 .admin-modal h2, .admin-drawer h2 { margin: 0; font-size: 1.15rem; }
 .admin-form__row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
@@ -363,6 +363,8 @@
 }
 
 @media (max-width: 650px) {
+  .admin-modal-backdrop--appointment { align-items: end; padding: 0; }
+  .admin-modal--appointment { width: 100%; max-height: 90vh; max-height: 90dvh; padding-bottom: calc(1.25rem + env(safe-area-inset-bottom)); border-radius: 1.15rem 1.15rem 0 0; }
   .admin-view__header { align-items: stretch; flex-direction: column; }
   .admin-primary--fit { width: 100%; }
   .admin-secondary--fit { width: 100%; }

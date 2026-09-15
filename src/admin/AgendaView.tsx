@@ -243,7 +243,7 @@ export function AgendaView({ currentUserId, role, members, appointments, schedul
       )}
 
       {showNew && (
-        <div className="admin-modal-backdrop"><div className="admin-modal admin-modal--appointment" role="dialog" aria-modal="true" aria-labelledby="new-title">
+        <div className="admin-modal-backdrop admin-modal-backdrop--appointment" onMouseDown={(event) => event.target === event.currentTarget && setShowNew(false)}><div className="admin-modal admin-modal--appointment" role="dialog" aria-modal="true" aria-labelledby="new-title">
           <div className="admin-modal__header"><div><p className="admin-overline">Carga manual</p><h2 id="new-title">Nuevo turno</h2></div><button className="admin-icon-button" type="button" onClick={() => setShowNew(false)} aria-label="Cerrar"><X /></button></div>
           <form className="admin-form" onSubmit={createAppointment}>
             <label>Cliente<input value={newAppointment.customer} onChange={(event) => setNewAppointment({ ...newAppointment, customer: event.target.value })} placeholder="Nombre y apellido" required /></label>

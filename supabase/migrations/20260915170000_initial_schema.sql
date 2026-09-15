@@ -1,8 +1,8 @@
 -- Berlin Barber: estructura inicial y permisos.
 -- Ejecutar completa desde el SQL Editor de Supabase.
 
-create extension if not exists pgcrypto;
-create extension if not exists btree_gist;
+create extension if not exists pgcrypto with schema extensions;
+create extension if not exists btree_gist with schema extensions;
 create schema if not exists private;
 
 create table public.businesses (
@@ -246,68 +246,6 @@ as $$
   select id from public.barbers where profile_user_id = auth.uid() and active = true;
 $$;
 
-create or replace function public.create_business_for_current_user(
-  business_name text,
-  owner_name text,
-  business_slug text
-)
-returns uuid
-language plpgsql
-security definer
-set search_path = ''
-as $$
-declare
-  new_business_id uuid;
-  new_barber_id uuid;
-  owner_initials text;
-  day_number integer;
-begin
-  if auth.uid() is null then
-    raise exception 'Debes iniciar sesión para crear una barbería';
-  end if;
-
-  if exists (select 1 from public.profiles where user_id = auth.uid()) then
-    raise exception 'Este usuario ya pertenece a una barbería';
-  end if;
-
-  owner_initials := upper(left(split_part(trim(owner_name), ' ', 1), 1) || left(split_part(trim(owner_name), ' ', 2), 1));
-  if char_length(owner_initials) = 1 then owner_initials := upper(left(trim(owner_name), 2)); end if;
-
-  insert into public.businesses (owner_user_id, name, slug)
-  values (auth.uid(), trim(business_name), lower(trim(business_slug)))
-  returning id into new_business_id;
-
-  insert into public.profiles (user_id, business_id, full_name, role)
-  values (auth.uid(), new_business_id, trim(owner_name), 'owner');
-
-  insert into public.barbers (business_id, profile_user_id, display_name, initials, slot_interval_minutes)
-  values (new_business_id, auth.uid(), trim(owner_name), owner_initials, 30)
-  returning id into new_barber_id;
-
-  for day_number in 0..6 loop
-    insert into public.weekly_schedules (business_id, barber_id, weekday, is_working, start_time, end_time, break_start, break_end)
-    values (
-      new_business_id,
-      new_barber_id,
-      day_number,
-      day_number between 1 and 6,
-      case when day_number between 1 and 6 then '09:00'::time end,
-      case when day_number between 1 and 6 then '19:00'::time end,
-      case when day_number between 1 and 6 then '13:00'::time end,
-      case when day_number between 1 and 6 then '14:00'::time end
-    );
-  end loop;
-
-  insert into public.services (business_id, name, price, display_order)
-  values
-    (new_business_id, 'Corte clásico', 15000, 1),
-    (new_business_id, 'Corte y barba', 21000, 2),
-    (new_business_id, 'Barba', 10000, 3);
-
-  return new_business_id;
-end;
-$$;
-
 alter table public.businesses enable row level security;
 alter table public.profiles enable row level security;
 alter table public.barbers enable row level security;
@@ -392,8 +330,6 @@ grant insert, update, delete on public.barbers, public.services, public.weekly_s
 grant insert, update on public.recurring_appointment_series, public.appointments, public.cash_entries to authenticated;
 grant update (read_at) on public.notifications to authenticated;
 
-revoke all on function public.create_business_for_current_user(text, text, text) from public;
-grant execute on function public.create_business_for_current_user(text, text, text) to authenticated;
 revoke all on function private.current_business_id() from public;
 revoke all on function private.current_role() from public;
 revoke all on function private.current_barber_id() from public;
@@ -403,7 +339,6 @@ insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_typ
 values ('business-logos', 'business-logos', true, 5242880, array['image/png', 'image/jpeg', 'image/webp'])
 on conflict (id) do nothing;
 
-create policy business_logos_public_read on storage.objects for select to public using (bucket_id = 'business-logos');
 create policy business_logos_owner_insert on storage.objects for insert to authenticated
 with check (bucket_id = 'business-logos' and private.current_role() = 'owner' and (storage.foldername(name))[1] = private.current_business_id()::text);
 create policy business_logos_owner_update on storage.objects for update to authenticated

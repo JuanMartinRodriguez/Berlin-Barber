@@ -1,4 +1,4 @@
-import { CalendarClock, CalendarOff, Clock3, LoaderCircle, Plus, Trash2 } from 'lucide-react'
+import { CalendarClock, CalendarDays, CalendarOff, Clock3, LoaderCircle, Plus, Trash2 } from 'lucide-react'
 import { useMemo, useState, type FormEvent } from 'react'
 import { supabase } from '../lib/supabase'
 import { toLocalIso } from '../utils/dates'
@@ -18,7 +18,7 @@ interface ScheduleViewProps {
 }
 
 const weekdays = [{ value: 1, label: 'Lun' }, { value: 2, label: 'Mar' }, { value: 3, label: 'Mié' }, { value: 4, label: 'Jue' }, { value: 5, label: 'Vie' }, { value: 6, label: 'Sáb' }, { value: 0, label: 'Dom' }]
-const timeOptions = Array.from({ length: 96 }, (_, index) => `${String(Math.floor(index / 4)).padStart(2, '0')}:${String((index % 4) * 15).padStart(2, '0')}`)
+const timeOptions = Array.from({ length: 48 }, (_, index) => `${String(Math.floor(index / 2)).padStart(2, '0')}:${String((index % 2) * 30).padStart(2, '0')}`)
 
 function TimeSelect({ value, onChange }: { value: string; onChange: (value: string) => void }) {
   return <select className="admin-time-select" value={value} onChange={(event) => onChange(event.target.value)}>{timeOptions.map((time) => <option value={time} key={time}>{time}</option>)}</select>
@@ -155,7 +155,7 @@ export function ScheduleView({ businessId, currentUserId, role, members, loading
         <div>
           <form className="admin-card exception-card" onSubmit={addException}>
             <div className="admin-card__header"><div><h2>Fecha específica</h2><span>Trabajá más, menos o cerrá ese día</span></div><CalendarClock /></div>
-            <label className="admin-label">Elegí la fecha<input type="date" min={toLocalIso(new Date())} value={exception.dateIso} onChange={(event) => setException({ ...exception, dateIso: event.target.value })} /></label>
+            <label className="admin-label">Elegí la fecha<span className="exception-date-picker"><span>{exception.dateIso.split('-').reverse().join('/')}</span><CalendarDays size={19} /><input aria-label="Elegí la fecha de la excepción" type="date" min={toLocalIso(new Date())} value={exception.dateIso} onChange={(event) => setException({ ...exception, dateIso: event.target.value })} /></span></label>
             <div className="exception-types"><button type="button" className={exception.type === 'custom' ? 'is-active' : ''} onClick={() => setException({ ...exception, type: 'custom' })}><Clock3 /> Horario especial</button><button type="button" className={exception.type === 'closed' ? 'is-active is-closed' : ''} onClick={() => setException({ ...exception, type: 'closed' })}><CalendarOff /> Día cerrado</button></div>
             {exception.type === 'custom' && <div className="exception-schedule"><div className="admin-time-row"><label>Desde<TimeSelect value={exception.start} onChange={(start) => setException({ ...exception, start })} /></label><label>Hasta<TimeSelect value={exception.end} onChange={(end) => setException({ ...exception, end })} /></label></div><label className="optional-break"><input type="checkbox" checked={exception.hasBreak} onChange={(event) => setException({ ...exception, hasBreak: event.target.checked })} /><span className="optional-break__check" aria-hidden="true" /><span><strong>Incluir una pausa</strong><small>Opcional para esta fecha</small></span></label>{exception.hasBreak && <div className="exception-break"><span className="admin-label">Horario de pausa</span><div className="admin-time-row"><label>Desde<TimeSelect value={exception.breakStart} onChange={(breakStart) => setException({ ...exception, breakStart })} /></label><label>Hasta<TimeSelect value={exception.breakEnd} onChange={(breakEnd) => setException({ ...exception, breakEnd })} /></label></div></div>}</div>}
             <button className="admin-primary" type="submit" disabled={savingException}>{savingException ? <LoaderCircle className="admin-auth-state__spinner" size={18} /> : <Plus size={18} />} {savingException ? 'Guardando…' : 'Agregar excepción'}</button>

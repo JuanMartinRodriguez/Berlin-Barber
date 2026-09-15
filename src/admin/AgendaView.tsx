@@ -1,5 +1,5 @@
 import { CalendarDays, ChevronLeft, ChevronRight, Clock3, MessageCircle, Plus, Repeat2, Share2, UserRound, X } from 'lucide-react'
-import { useMemo, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { formatFullDate, toLocalIso } from '../utils/dates'
 import type { AdminAppointment, AdminRole, AdminTeamMember, AppointmentStatus, ScheduleException, ScheduleSettings } from './types'
 
@@ -74,6 +74,28 @@ export function AgendaView({ currentUserId, role, members, appointments, schedul
   const [newAppointment, setNewAppointment] = useState<{ customer: string; phone: string; time: string; barberId: string; recurring: boolean; recurrenceEnd: 'rolling' | 'date'; endDate: string }>({ customer: '', phone: '', time: '09:00', barberId: '', recurring: false, recurrenceEnd: 'rolling', endDate: addDays(toLocalIso(new Date()), 84) })
 
   const barberFilter = availableMembers.some((member) => member.id === selectedBarberId) ? selectedBarberId : availableMembers[0]?.id ?? ''
+
+  useEffect(() => {
+    if (!showNew) return
+    const scrollPosition = window.scrollY
+    const previous = {
+      position: document.body.style.position,
+      top: document.body.style.top,
+      width: document.body.style.width,
+      overflow: document.body.style.overflow,
+    }
+    document.body.style.position = 'fixed'
+    document.body.style.top = `-${scrollPosition}px`
+    document.body.style.width = '100%'
+    document.body.style.overflow = 'hidden'
+    return () => {
+      document.body.style.position = previous.position
+      document.body.style.top = previous.top
+      document.body.style.width = previous.width
+      document.body.style.overflow = previous.overflow
+      window.scrollTo(0, scrollPosition)
+    }
+  }, [showNew])
 
   const visibleAppointments = useMemo(() => appointments
     .filter((appointment) => appointment.dateIso === dateIso)

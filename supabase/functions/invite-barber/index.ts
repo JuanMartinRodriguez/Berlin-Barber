@@ -21,13 +21,13 @@ export default {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return Response.json({ message: 'Revisá el correo electrónico' }, { status: 400 })
 
     const claims = context.userClaims as { id?: string; sub?: string } | undefined
-    const userId = claims?.id ?? claims?.sub
-    if (!userId) return Response.json({ message: 'Sesión inválida' }, { status: 401 })
+    const ownerUserId = claims?.id ?? claims?.sub
+    if (!ownerUserId) return Response.json({ message: 'Sesión inválida' }, { status: 401 })
 
     const { data: ownerProfile, error: ownerError } = await context.supabase
       .from('profiles')
       .select('business_id, role')
-      .eq('user_id', userId)
+      .eq('user_id', ownerUserId)
       .single()
     if (ownerError || ownerProfile?.role !== 'owner') return Response.json({ message: 'Solo el dueño puede invitar barberos' }, { status: 403 })
 
@@ -41,10 +41,10 @@ export default {
       return Response.json({ message: inviteError?.message ?? 'No pudimos crear la invitación' }, { status: 400 })
     }
 
-    const userId = invited.user.id
+    const invitedUserId = invited.user.id
     const { data: barber, error: barberError } = await context.supabaseAdmin.from('barbers').insert({
       business_id: ownerProfile.business_id,
-      profile_user_id: userId,
+      profile_user_id: invitedUserId,
       display_name: name,
       initials: initialsFromName(name),
       slot_interval_minutes: 30,
@@ -52,12 +52,12 @@ export default {
     }).select('id').single()
 
     if (barberError || !barber) {
-      await context.supabaseAdmin.auth.admin.deleteUser(userId)
+      await context.supabaseAdmin.auth.admin.deleteUser(invitedUserId)
       return Response.json({ message: barberError?.message ?? 'No pudimos crear el perfil del barbero' }, { status: 400 })
     }
 
     const { error: profileError } = await context.supabaseAdmin.from('profiles').insert({
-      user_id: userId,
+      user_id: invitedUserId,
       business_id: ownerProfile.business_id,
       full_name: name,
       email,
@@ -67,7 +67,7 @@ export default {
     })
     if (profileError) {
       await context.supabaseAdmin.from('barbers').delete().eq('id', barber.id)
-      await context.supabaseAdmin.auth.admin.deleteUser(userId)
+      await context.supabaseAdmin.auth.admin.deleteUser(invitedUserId)
       return Response.json({ message: profileError.message }, { status: 400 })
     }
 
@@ -83,9 +83,9 @@ export default {
     }))
     const { error: scheduleError } = await context.supabaseAdmin.from('weekly_schedules').insert(schedules)
     if (scheduleError) {
-      await context.supabaseAdmin.from('profiles').delete().eq('user_id', userId)
+      await context.supabaseAdmin.from('profiles').delete().eq('user_id', invitedUserId)
       await context.supabaseAdmin.from('barbers').delete().eq('id', barber.id)
-      await context.supabaseAdmin.auth.admin.deleteUser(userId)
+      await context.supabaseAdmin.auth.admin.deleteUser(invitedUserId)
       return Response.json({ message: scheduleError.message }, { status: 400 })
     }
 

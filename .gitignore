@@ -1,0 +1,13 @@
+node_modules/
+dist/
+
+# Variables locales y credenciales
+.env
+.env.*
+!.env.example
+
+# Registros y archivos del editor
+*.log
+.DS_Store
+.idea/
+.vscode/

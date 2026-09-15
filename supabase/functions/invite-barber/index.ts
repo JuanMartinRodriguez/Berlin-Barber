@@ -20,9 +20,14 @@ export default {
     if (name.length < 2 || name.length > 100) return Response.json({ message: 'Revisá el nombre del barbero' }, { status: 400 })
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return Response.json({ message: 'Revisá el correo electrónico' }, { status: 400 })
 
+    const claims = context.userClaims as { id?: string; sub?: string } | undefined
+    const userId = claims?.id ?? claims?.sub
+    if (!userId) return Response.json({ message: 'Sesión inválida' }, { status: 401 })
+
     const { data: ownerProfile, error: ownerError } = await context.supabase
       .from('profiles')
       .select('business_id, role')
+      .eq('user_id', userId)
       .single()
     if (ownerError || ownerProfile?.role !== 'owner') return Response.json({ message: 'Solo el dueño puede invitar barberos' }, { status: 403 })
 

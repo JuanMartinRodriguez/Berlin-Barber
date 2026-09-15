@@ -62,4 +62,5 @@ export interface BusinessSettings {
   name: string
   whatsapp: string
   address: string
+  logoUrl: string
 }

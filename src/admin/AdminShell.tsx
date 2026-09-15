@@ -6,6 +6,7 @@ interface AdminShellProps {
   role: AdminRole
   userName: string
   businessName: string
+  businessLogo: string
   section: AdminSection
   children: React.ReactNode
   onSectionChange: (section: AdminSection) => void
@@ -29,13 +30,14 @@ function initialsFromName(name: string): string {
   return name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join('').toUpperCase()
 }
 
-export function AdminShell({ role, userName, businessName, section, children, onSectionChange, onLogout }: AdminShellProps) {
+export function AdminShell({ role, userName, businessName, businessLogo, section, children, onSectionChange, onLogout }: AdminShellProps) {
   const items = role === 'owner' ? ownerItems : barberItems
+  const logo = businessLogo || businessConfig.logoPath
 
   return (
     <div className="admin-layout">
       <aside className="admin-sidebar">
-        <div className="admin-brand"><img src={businessConfig.logoPath} alt="" /><div><strong>{businessName}</strong><span>Panel de gestión</span></div></div>
+        <div className="admin-brand"><img src={logo} alt="" /><div><strong>{businessName}</strong><span>Panel de gestión</span></div></div>
         <nav aria-label="Navegación administrativa">
           {items.map(({ id, label, icon: Icon }) => (
             <button key={id} type="button" className={section === id ? 'is-active' : ''} onClick={() => onSectionChange(id)}><Icon size={19} /><span>{label}</span></button>
@@ -49,7 +51,7 @@ export function AdminShell({ role, userName, businessName, section, children, on
       </aside>
 
       <div className="admin-main">
-        <header className="admin-mobile-header"><div className="admin-brand"><img src={businessConfig.logoPath} alt="" /><strong>{businessName}</strong></div><span>{role === 'owner' ? 'Dueño' : 'Barbero'}</span></header>
+        <header className="admin-mobile-header"><div className="admin-brand"><img src={logo} alt="" /><strong>{businessName}</strong></div><span>{role === 'owner' ? 'Dueño' : 'Barbero'}</span></header>
         {children}
       </div>
 

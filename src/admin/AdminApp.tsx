@@ -31,7 +31,7 @@ export function AdminApp() {
   const [schedules, setSchedules] = useState(initialSchedules)
   const [exceptions, setExceptions] = useState(initialExceptions)
   const [members, setMembers] = useState(initialMembers)
-  const [settings, setSettings] = useState<BusinessSettings>({ name: 'Berlin Barber', whatsapp: '', address: '' })
+  const [settings, setSettings] = useState<BusinessSettings>({ name: 'Berlin Barber', whatsapp: '', address: '', logoUrl: '' })
   const [notice, setNotice] = useState<ToastNotice | null>(null)
   const [showShare, setShowShare] = useState(false)
   const noticeTimeout = useRef<number | null>(null)
@@ -61,8 +61,8 @@ export function AdminApp() {
     }
     setProfile({ userId: data.user_id, businessId: data.business_id, fullName: data.full_name, role: data.role })
 
-    const { data: business } = await supabase.from('businesses').select('name, whatsapp, address').eq('id', data.business_id).single()
-    if (business) setSettings({ name: business.name, whatsapp: business.whatsapp, address: business.address })
+    const { data: business } = await supabase.from('businesses').select('name, whatsapp, address, logo_url').eq('id', data.business_id).single()
+    if (business) setSettings({ name: business.name, whatsapp: business.whatsapp, address: business.address, logoUrl: business.logo_url ?? '' })
   }, [])
 
   useEffect(() => {
@@ -117,12 +117,12 @@ export function AdminApp() {
   if (section === 'cash' && role === 'owner') content = <CashView appointments={appointments} />
   else if (section === 'schedule') content = <ScheduleView role={role} schedules={schedules} exceptions={exceptions} onSchedulesChange={setSchedules} onExceptionsChange={setExceptions} onNotice={showNotice} />
   else if (section === 'barbers' && role === 'owner') content = <BarbersView members={members} onMembersChange={setMembers} onNotice={showNotice} />
-  else if (section === 'settings' && role === 'owner') content = <SettingsView settings={settings} onSettingsChange={setSettings} onNotice={showNotice} onOpenShare={() => setShowShare(true)} />
+  else if (section === 'settings' && role === 'owner') content = <SettingsView businessId={profile.businessId} settings={settings} onSettingsChange={setSettings} onNotice={showNotice} onOpenShare={() => setShowShare(true)} />
   else content = <AgendaView role={role} appointments={appointments} schedules={schedules} exceptions={exceptions} onAppointmentsChange={setAppointments} onNotice={showNotice} onOpenShare={() => setShowShare(true)} />
 
   return (
     <>
-      <AdminShell role={role} userName={profile.fullName} businessName={settings.name} section={section} onSectionChange={setSection} onLogout={() => void logout()}>{content}</AdminShell>
+      <AdminShell role={role} userName={profile.fullName} businessName={settings.name} businessLogo={settings.logoUrl} section={section} onSectionChange={setSection} onLogout={() => void logout()}>{content}</AdminShell>
       {showShare && <ShareBookingModal businessName={settings.name} onClose={() => setShowShare(false)} onNotice={showNotice} />}
       <AppToast notice={notice} />
     </>

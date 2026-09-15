@@ -308,6 +308,7 @@
 .logo-setting__preview { display: grid; min-height: 14rem; margin-bottom: 0.8rem; place-items: center; border: 1px dashed #3d3f55; border-radius: 0.9rem; background: #0e0f18; }
 .logo-setting__preview img { width: 8rem; height: 8rem; clip-path: circle(46.5%); object-fit: contain; }
 .logo-setting > small { display: block; margin-top: 0.6rem; color: var(--muted); font-size: 0.58rem; text-align: center; }
+.visually-hidden { position: absolute !important; width: 1px !important; height: 1px !important; padding: 0 !important; overflow: hidden !important; clip: rect(0, 0, 0, 0) !important; white-space: nowrap !important; border: 0 !important; }
 .booking-link-card { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 1rem; margin-top: 1rem; padding: 1rem; }
 .booking-link-card__icon { display: grid; width: 3.5rem; height: 3.5rem; place-items: center; border: 1px solid rgba(20, 203, 229, 0.25); border-radius: 0.9rem; background: var(--cyan-soft); color: var(--cyan); }
 .booking-link-card h2 { margin: 0; font-size: 0.9rem; }

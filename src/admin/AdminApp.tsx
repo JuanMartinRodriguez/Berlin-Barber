@@ -9,13 +9,17 @@ import { AdminShell } from './AdminShell'
 import { AgendaView } from './AgendaView'
 import { BarbersView } from './BarbersView'
 import { CashView } from './CashView'
-import { initialAppointments, initialExceptions, initialSchedules } from './mockData'
+import { initialAppointments } from './mockData'
 import { OwnerSetup } from './OwnerSetup'
 import { ScheduleView } from './ScheduleView'
 import { SetPassword } from './SetPassword'
 import { ShareBookingModal } from './ShareBookingModal'
 import { SettingsView } from './SettingsView'
-import type { AdminProfile, AdminSection, AdminTeamMember, BusinessSettings } from './types'
+import type { AdminProfile, AdminSection, AdminTeamMember, BusinessSettings, ScheduleException, ScheduleSettings } from './types'
+
+function shortTime(value: string | null | undefined, fallback: string): string {
+  return value ? value.slice(0, 5) : fallback
+}
 
 export function AdminApp() {
   const [session, setSession] = useState<Session | null>(null)
@@ -24,8 +28,9 @@ export function AdminApp() {
   const [profileError, setProfileError] = useState(supabase ? '' : 'No se encontró la configuración de Supabase.')
   const [section, setSection] = useState<AdminSection>('agenda')
   const [appointments, setAppointments] = useState(initialAppointments)
-  const [schedules, setSchedules] = useState(initialSchedules)
-  const [exceptions, setExceptions] = useState(initialExceptions)
+  const [schedules, setSchedules] = useState<ScheduleSettings[]>([])
+  const [exceptions, setExceptions] = useState<ScheduleException[]>([])
+  const [availabilityLoading, setAvailabilityLoading] = useState(false)
   const [members, setMembers] = useState<AdminTeamMember[]>([])
   const [membersLoading, setMembersLoading] = useState(false)
   const [settings, setSettings] = useState<BusinessSettings>({ name: 'Berlin Barber', whatsapp: '', address: '', logoUrl: '' })
@@ -70,6 +75,49 @@ export function AdminApp() {
     setMembersLoading(false)
   }, [])
 
+  const loadAvailability = useCallback(async (businessId: string) => {
+    if (!supabase) return
+    setAvailabilityLoading(true)
+    const [{ data: barbers, error: barbersError }, { data: weeklyRows, error: weeklyError }, { data: exceptionRows, error: exceptionsError }] = await Promise.all([
+      supabase.from('barbers').select('id, slot_interval_minutes').eq('business_id', businessId).order('created_at'),
+      supabase.from('weekly_schedules').select('barber_id, weekday, is_working, start_time, end_time, break_start, break_end').eq('business_id', businessId).order('weekday'),
+      supabase.from('schedule_exceptions').select('id, barber_id, exception_date, is_closed, start_time, end_time, break_start, break_end').eq('business_id', businessId).order('exception_date'),
+    ])
+
+    if (barbersError || weeklyError || exceptionsError) {
+      showNotice(barbersError?.message ?? weeklyError?.message ?? exceptionsError?.message ?? 'No pudimos cargar los horarios.', 'error')
+      setAvailabilityLoading(false)
+      return
+    }
+
+    setSchedules((barbers ?? []).map((barber) => {
+      const rows = (weeklyRows ?? []).filter((row) => row.barber_id === barber.id)
+      const reference = rows.find((row) => row.is_working && row.start_time && row.end_time)
+      const interval = barber.slot_interval_minutes === 45 || barber.slot_interval_minutes === 60 ? barber.slot_interval_minutes : 30
+      return {
+        barberId: barber.id,
+        interval,
+        workdays: rows.filter((row) => row.is_working).map((row) => row.weekday),
+        start: shortTime(reference?.start_time, '09:00'),
+        end: shortTime(reference?.end_time, '19:00'),
+        breakStart: shortTime(reference?.break_start, '13:00'),
+        breakEnd: shortTime(reference?.break_end, '14:00'),
+      }
+    }))
+    setExceptions((exceptionRows ?? []).map((row) => ({
+      id: row.id,
+      barberId: row.barber_id,
+      dateIso: row.exception_date,
+      type: row.is_closed ? 'closed' : 'custom',
+      ...(row.is_closed ? {} : {
+        start: shortTime(row.start_time, '09:00'),
+        end: shortTime(row.end_time, '19:00'),
+        ...(row.break_start && row.break_end ? { breakStart: shortTime(row.break_start, ''), breakEnd: shortTime(row.break_end, '') } : {}),
+      }),
+    })))
+    setAvailabilityLoading(false)
+  }, [])
+
   const loadProfile = useCallback(async (userId: string) => {
     if (!supabase) return
     setProfileError('')
@@ -94,10 +142,11 @@ export function AdminApp() {
     }
     setProfile({ userId: data.user_id, businessId: data.business_id, fullName: data.full_name, role: data.role })
     void loadMembers(data.business_id)
+    void loadAvailability(data.business_id)
 
     const { data: business } = await supabase.from('businesses').select('name, whatsapp, address, logo_url').eq('id', data.business_id).single()
     if (business) setSettings({ name: business.name, whatsapp: business.whatsapp, address: business.address, logoUrl: business.logo_url ?? '' })
-  }, [loadMembers])
+  }, [loadAvailability, loadMembers])
 
   useEffect(() => {
     if (!supabase) return
@@ -151,10 +200,10 @@ export function AdminApp() {
   const role = profile.role
   let content
   if (section === 'cash' && role === 'owner') content = <CashView appointments={appointments} />
-  else if (section === 'schedule') content = <ScheduleView role={role} schedules={schedules} exceptions={exceptions} onSchedulesChange={setSchedules} onExceptionsChange={setExceptions} onNotice={showNotice} />
+  else if (section === 'schedule') content = <ScheduleView businessId={profile.businessId} currentUserId={profile.userId} role={role} members={members} loading={availabilityLoading || membersLoading} schedules={schedules} exceptions={exceptions} onSchedulesChange={setSchedules} onExceptionsChange={setExceptions} onNotice={showNotice} />
   else if (section === 'barbers' && role === 'owner') content = <BarbersView members={members} loading={membersLoading} onMembersChange={setMembers} onRefresh={() => loadMembers(profile.businessId)} onNotice={showNotice} />
   else if (section === 'settings' && role === 'owner') content = <SettingsView businessId={profile.businessId} settings={settings} onSettingsChange={setSettings} onNotice={showNotice} onOpenShare={() => setShowShare(true)} />
-  else content = <AgendaView role={role} appointments={appointments} schedules={schedules} exceptions={exceptions} onAppointmentsChange={setAppointments} onNotice={showNotice} onOpenShare={() => setShowShare(true)} />
+  else content = <AgendaView currentUserId={profile.userId} role={role} members={members} appointments={appointments} schedules={schedules} exceptions={exceptions} onAppointmentsChange={setAppointments} onNotice={showNotice} onOpenShare={() => setShowShare(true)} />
 
   return (
     <>

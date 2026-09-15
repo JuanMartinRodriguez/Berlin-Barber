@@ -1,5 +1,5 @@
 export interface Barber {
-  id: 'pedro' | 'gonzalo'
+  id: string
   name: string
   initials: string
 }

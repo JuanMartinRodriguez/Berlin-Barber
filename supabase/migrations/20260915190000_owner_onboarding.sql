@@ -17,7 +17,9 @@ declare
   owner_initials text;
   day_number integer;
 begin
-  if p_user_id is null or not exists (select 1 from auth.users where id = p_user_id) then
+  -- La Edge Function ya validó el JWT. La clave foránea contra auth.users
+  -- confirma además que el identificador pertenezca a un usuario existente.
+  if p_user_id is null then
     raise exception 'Usuario inválido';
   end if;
 

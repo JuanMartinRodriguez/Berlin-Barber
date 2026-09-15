@@ -4,6 +4,13 @@ export type AdminRole = 'owner' | 'barber'
 export type AdminSection = 'agenda' | 'cash' | 'schedule' | 'barbers' | 'settings'
 export type AppointmentStatus = 'confirmed' | 'completed' | 'cancelled' | 'no-show'
 
+export interface AdminProfile {
+  userId: string
+  businessId: string
+  fullName: string
+  role: AdminRole
+}
+
 export interface AdminAppointment {
   id: string
   dateIso: string

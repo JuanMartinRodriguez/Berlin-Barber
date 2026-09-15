@@ -4,6 +4,8 @@ import type { AdminRole, AdminSection } from './types'
 
 interface AdminShellProps {
   role: AdminRole
+  userName: string
+  businessName: string
   section: AdminSection
   children: React.ReactNode
   onSectionChange: (section: AdminSection) => void
@@ -23,27 +25,31 @@ const barberItems = [
   { id: 'schedule' as const, label: 'Disponibilidad', icon: Clock3 },
 ]
 
-export function AdminShell({ role, section, children, onSectionChange, onLogout }: AdminShellProps) {
+function initialsFromName(name: string): string {
+  return name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join('').toUpperCase()
+}
+
+export function AdminShell({ role, userName, businessName, section, children, onSectionChange, onLogout }: AdminShellProps) {
   const items = role === 'owner' ? ownerItems : barberItems
 
   return (
     <div className="admin-layout">
       <aside className="admin-sidebar">
-        <div className="admin-brand"><img src={businessConfig.logoPath} alt="" /><div><strong>Berlin Barber</strong><span>Panel de gestión</span></div></div>
+        <div className="admin-brand"><img src={businessConfig.logoPath} alt="" /><div><strong>{businessName}</strong><span>Panel de gestión</span></div></div>
         <nav aria-label="Navegación administrativa">
           {items.map(({ id, label, icon: Icon }) => (
             <button key={id} type="button" className={section === id ? 'is-active' : ''} onClick={() => onSectionChange(id)}><Icon size={19} /><span>{label}</span></button>
           ))}
         </nav>
         <div className="admin-profile">
-          <span className="admin-avatar">{role === 'owner' ? 'PA' : 'GA'}</span>
-          <div><strong>{role === 'owner' ? 'Pedro Ali' : 'Gonzalo Antonietti'}</strong><small>{role === 'owner' ? 'Dueño' : 'Barbero'}</small></div>
+          <span className="admin-avatar">{initialsFromName(userName)}</span>
+          <div><strong>{userName}</strong><small>{role === 'owner' ? 'Dueño' : 'Barbero'}</small></div>
           <button type="button" onClick={onLogout} aria-label="Cerrar sesión"><LogOut size={17} /></button>
         </div>
       </aside>
 
       <div className="admin-main">
-        <header className="admin-mobile-header"><div className="admin-brand"><img src={businessConfig.logoPath} alt="" /><strong>Berlin Barber</strong></div><span>{role === 'owner' ? 'Dueño' : 'Barbero'}</span></header>
+        <header className="admin-mobile-header"><div className="admin-brand"><img src={businessConfig.logoPath} alt="" /><strong>{businessName}</strong></div><span>{role === 'owner' ? 'Dueño' : 'Barbero'}</span></header>
         {children}
       </div>
 

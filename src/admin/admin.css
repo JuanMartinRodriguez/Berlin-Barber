@@ -284,6 +284,8 @@
 .exception-item button { display: grid; width: 2rem; height: 2rem; place-items: center; border: 0; background: transparent; color: var(--muted); cursor: pointer; }
 
 .team-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+.team-loading { display: flex; min-height: 8rem; align-items: center; justify-content: center; gap: 0.6rem; color: var(--muted); font-size: 0.7rem; }
+.team-loading svg { color: var(--violet); }
 .team-card { padding: 1.1rem; }
 .team-card__top { display: flex; align-items: center; justify-content: space-between; }
 .team-avatar { width: 3.1rem; height: 3.1rem; font-size: 0.72rem; }

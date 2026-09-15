@@ -26,7 +26,7 @@ export default {
     const businessName = payload.businessName?.trim() ?? ''
     const ownerName = payload.ownerName?.trim() ?? ''
     const slug = cleanSlug(payload.slug ?? businessName)
-    const claims = context.userClaims as { id?: string; sub?: string } | undefined
+    const claims = context.userClaims as { id?: string; sub?: string; email?: string } | undefined
     const userId = claims?.id ?? claims?.sub
 
     if (!userId) return Response.json({ message: 'Sesión inválida' }, { status: 401 })
@@ -44,6 +44,10 @@ export default {
     if (error) {
       const duplicated = error.code === '23505'
       return Response.json({ message: duplicated ? 'Ese enlace de reservas ya está ocupado' : error.message }, { status: duplicated ? 409 : 400 })
+    }
+
+    if (claims?.email) {
+      await context.supabaseAdmin.from('profiles').update({ email: claims.email.toLowerCase() }).eq('user_id', userId)
     }
 
     return Response.json(data, { status: 201 })

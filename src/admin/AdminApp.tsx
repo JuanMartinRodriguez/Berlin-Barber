@@ -12,14 +12,10 @@ import { CashView } from './CashView'
 import { initialAppointments, initialExceptions, initialSchedules } from './mockData'
 import { OwnerSetup } from './OwnerSetup'
 import { ScheduleView } from './ScheduleView'
+import { SetPassword } from './SetPassword'
 import { ShareBookingModal } from './ShareBookingModal'
 import { SettingsView } from './SettingsView'
 import type { AdminProfile, AdminSection, AdminTeamMember, BusinessSettings } from './types'
-
-const initialMembers: AdminTeamMember[] = [
-  { id: 'pedro', name: 'Pedro Ali', initials: 'PA', email: 'pedro@berlinbarber.com', role: 'Dueño', active: true, inviteStatus: 'active' },
-  { id: 'gonzalo', name: 'Gonzalo Antonietti', initials: 'GA', email: 'gonzalo@berlinbarber.com', role: 'Barbero', active: true, inviteStatus: 'active' },
-]
 
 export function AdminApp() {
   const [session, setSession] = useState<Session | null>(null)
@@ -30,7 +26,8 @@ export function AdminApp() {
   const [appointments, setAppointments] = useState(initialAppointments)
   const [schedules, setSchedules] = useState(initialSchedules)
   const [exceptions, setExceptions] = useState(initialExceptions)
-  const [members, setMembers] = useState(initialMembers)
+  const [members, setMembers] = useState<AdminTeamMember[]>([])
+  const [membersLoading, setMembersLoading] = useState(false)
   const [settings, setSettings] = useState<BusinessSettings>({ name: 'Berlin Barber', whatsapp: '', address: '', logoUrl: '' })
   const [notice, setNotice] = useState<ToastNotice | null>(null)
   const [showShare, setShowShare] = useState(false)
@@ -42,10 +39,41 @@ export function AdminApp() {
     noticeTimeout.current = window.setTimeout(() => setNotice(null), 3200)
   }
 
+  const loadMembers = useCallback(async (businessId: string) => {
+    if (!supabase) return
+    setMembersLoading(true)
+    const [{ data: barbers, error: barbersError }, { data: profiles, error: profilesError }] = await Promise.all([
+      supabase.from('barbers').select('id, profile_user_id, display_name, initials, active').eq('business_id', businessId).order('created_at'),
+      supabase.from('profiles').select('user_id, full_name, email, role, active, invite_status').eq('business_id', businessId),
+    ])
+
+    if (barbersError || profilesError) {
+      showNotice(barbersError?.message ?? profilesError?.message ?? 'No pudimos cargar el equipo.', 'error')
+      setMembersLoading(false)
+      return
+    }
+
+    const profileByUser = new Map((profiles ?? []).map((item) => [item.user_id, item]))
+    setMembers((barbers ?? []).map((barber) => {
+      const memberProfile = profileByUser.get(barber.profile_user_id)
+      return {
+        id: barber.id,
+        profileUserId: barber.profile_user_id,
+        name: memberProfile?.full_name ?? barber.display_name,
+        initials: barber.initials,
+        email: memberProfile?.email ?? '',
+        role: memberProfile?.role === 'owner' ? 'Dueño' : 'Barbero',
+        active: Boolean(barber.active && memberProfile?.active !== false),
+        inviteStatus: memberProfile?.invite_status === 'pending' ? 'pending' : 'active',
+      }
+    }))
+    setMembersLoading(false)
+  }, [])
+
   const loadProfile = useCallback(async (userId: string) => {
     if (!supabase) return
     setProfileError('')
-    const { data, error } = await supabase.from('profiles').select('user_id, business_id, full_name, role').eq('user_id', userId).maybeSingle()
+    const { data, error } = await supabase.from('profiles').select('user_id, business_id, full_name, role, active').eq('user_id', userId).maybeSingle()
     if (error) {
       setProfileError(error.message)
       setProfile(null)
@@ -55,15 +83,21 @@ export function AdminApp() {
       setProfile(null)
       return
     }
+    if (!data.active) {
+      setProfileError('Tu acceso fue desactivado por el dueño de la barbería.')
+      setProfile(null)
+      return
+    }
     if (data.role !== 'owner' && data.role !== 'barber') {
       setProfileError('El perfil no tiene un rol válido.')
       return
     }
     setProfile({ userId: data.user_id, businessId: data.business_id, fullName: data.full_name, role: data.role })
+    void loadMembers(data.business_id)
 
     const { data: business } = await supabase.from('businesses').select('name, whatsapp, address, logo_url').eq('id', data.business_id).single()
     if (business) setSettings({ name: business.name, whatsapp: business.whatsapp, address: business.address, logoUrl: business.logo_url ?? '' })
-  }, [])
+  }, [loadMembers])
 
   useEffect(() => {
     if (!supabase) return
@@ -112,11 +146,13 @@ export function AdminApp() {
 
   if (!profile) return <><OwnerSetup email={session.user.email ?? ''} suggestedName={String(session.user.user_metadata.full_name ?? '')} onComplete={async () => { await loadProfile(session.user.id); showNotice('Berlin Barber quedó configurado.', 'success') }} onLogout={logout} /><AppToast notice={notice} /></>
 
+  if (session.user.user_metadata.must_set_password === true) return <><SetPassword userId={session.user.id} onComplete={async () => { if (!supabase) return; const { data } = await supabase.auth.refreshSession(); if (data.session) setSession(data.session); await loadProfile(session.user.id); showNotice('Tu contraseña quedó configurada.', 'success') }} onLogout={logout} /><AppToast notice={notice} /></>
+
   const role = profile.role
   let content
   if (section === 'cash' && role === 'owner') content = <CashView appointments={appointments} />
   else if (section === 'schedule') content = <ScheduleView role={role} schedules={schedules} exceptions={exceptions} onSchedulesChange={setSchedules} onExceptionsChange={setExceptions} onNotice={showNotice} />
-  else if (section === 'barbers' && role === 'owner') content = <BarbersView members={members} onMembersChange={setMembers} onNotice={showNotice} />
+  else if (section === 'barbers' && role === 'owner') content = <BarbersView members={members} loading={membersLoading} onMembersChange={setMembers} onRefresh={() => loadMembers(profile.businessId)} onNotice={showNotice} />
   else if (section === 'settings' && role === 'owner') content = <SettingsView businessId={profile.businessId} settings={settings} onSettingsChange={setSettings} onNotice={showNotice} onOpenShare={() => setShowShare(true)} />
   else content = <AgendaView role={role} appointments={appointments} schedules={schedules} exceptions={exceptions} onAppointmentsChange={setAppointments} onNotice={showNotice} onOpenShare={() => setShowShare(true)} />
 

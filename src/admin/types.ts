@@ -50,6 +50,7 @@ export interface ScheduleException {
 
 export interface AdminTeamMember {
   id: string
+  profileUserId?: string
   name: string
   initials: string
   email: string

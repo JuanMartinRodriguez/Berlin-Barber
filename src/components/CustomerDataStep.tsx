@@ -1,6 +1,6 @@
 import { ArrowLeft, CircleAlert, LockKeyhole, ShieldCheck } from 'lucide-react'
 import { type FormEvent, useState } from 'react'
-import type { BookingState, CustomerData } from '../types'
+import type { Barber, BookingState, CustomerData, PublicBusiness } from '../types'
 import { AppHeader } from './AppHeader'
 import { BookingSummary } from './BookingSummary'
 import { LegalModal, type LegalDocument } from './LegalModal'
@@ -8,6 +8,8 @@ import { PrimaryButton } from './PrimaryButton'
 
 interface CustomerDataStepProps {
   booking: BookingState
+  business: PublicBusiness
+  barbers: Barber[]
   isSubmitting: boolean
   onBack: (customer: CustomerData) => void
   onConfirm: (customer: CustomerData) => void
@@ -17,7 +19,7 @@ function phoneDigits(phone: string): string {
   return phone.replace(/\D/g, '')
 }
 
-export function CustomerDataStep({ booking, isSubmitting, onBack, onConfirm }: CustomerDataStepProps) {
+export function CustomerDataStep({ booking, business, barbers, isSubmitting, onBack, onConfirm }: CustomerDataStepProps) {
   const [customer, setCustomer] = useState(booking.customer)
   const [acceptedTerms, setAcceptedTerms] = useState(false)
   const [verified, setVerified] = useState(false)
@@ -41,7 +43,7 @@ export function CustomerDataStep({ booking, isSubmitting, onBack, onConfirm }: C
 
   return (
     <main className="page-shell page-shell--form view-enter">
-      <AppHeader step="Paso 2 de 2" compact />
+      <AppHeader step="Paso 2 de 2" compact business={business} />
       <button type="button" className="back-button" onClick={() => onBack(customer)} disabled={isSubmitting}><ArrowLeft size={18} /> Volver</button>
       <div className="title-block title-block--compact">
         <p className="overline">Ya casi está</p>
@@ -52,7 +54,7 @@ export function CustomerDataStep({ booking, isSubmitting, onBack, onConfirm }: C
       <div className="form-layout">
         <div>
           <h2 className="content-title">Resumen del turno</h2>
-          <BookingSummary booking={booking} detailed />
+          <BookingSummary booking={booking} business={business} barbers={barbers} detailed />
         </div>
 
         <form className="customer-form" onSubmit={handleSubmit} noValidate>

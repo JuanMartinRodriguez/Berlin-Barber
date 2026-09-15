@@ -518,6 +518,18 @@ input:checked + .custom-check::after { content: ''; position: absolute; top: 0.1
 .secondary-button:hover { border-color: #454860; background: #202135; }
 .tertiary-button { border: 0; background: transparent; color: var(--muted); font-size: 0.8rem; }
 .tertiary-button:hover { color: var(--text); }
+.cancellation-logo { width: 5rem; height: 5rem; margin-bottom: var(--space-4); border-radius: 50%; object-fit: contain; }
+.cancellation-card { padding: var(--space-5); }
+.cancellation-card .summary-items { grid-template-columns: 1fr; }
+.cancellation-state { display: flex; min-height: 10rem; align-items: center; justify-content: center; flex-direction: column; gap: var(--space-3); padding: var(--space-5); color: var(--muted); text-align: center; }
+.cancellation-state svg { color: var(--violet); }
+.cancellation-spinner { animation: spin 800ms linear infinite; }
+.cancellation-success { display: flex; align-items: center; gap: var(--space-3); margin-top: var(--space-4); padding: var(--space-4); border: 1px solid rgba(22, 184, 117, 0.28); border-radius: var(--radius-md); background: var(--success-soft); }
+.cancellation-success > svg { flex: 0 0 auto; color: var(--success); }
+.cancellation-success strong, .cancellation-success small { display: block; }
+.cancellation-success small { margin-top: 0.2rem; color: var(--muted); }
+.cancellation-message { margin: var(--space-4) 0 0; color: var(--muted); text-align: center; }
+.cancellation-button { width: 100%; margin-top: var(--space-4); }
 
 .toast { position: fixed; z-index: 40; top: max(var(--space-4), env(safe-area-inset-top)); left: 50%; display: flex; width: max-content; max-width: calc(100% - 2rem); align-items: center; gap: var(--space-2); padding: 0.7rem 1rem; border: 1px solid var(--border); border-radius: var(--radius-pill); background: #202132; box-shadow: 0 14px 38px rgba(0, 0, 0, 0.38); color: var(--text); font-size: 0.76rem; font-weight: 700; opacity: 0; pointer-events: none; transform: translate(-50%, -1rem); transition: opacity var(--transition), transform var(--transition); }
 .toast svg { flex: 0 0 auto; }

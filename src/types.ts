@@ -29,6 +29,17 @@ export interface BookingState {
   time: string | null
   customer: CustomerData
   reservationCode: string | null
+  cancellationToken: string | null
+}
+
+export interface PublicBusiness {
+  id: string
+  name: string
+  slug: string
+  whatsapp: string
+  address: string
+  logoUrl: string
+  timezone: string
 }
 
 export type BookingView = 'selection' | 'customer' | 'confirmation'

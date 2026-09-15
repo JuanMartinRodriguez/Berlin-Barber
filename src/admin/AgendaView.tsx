@@ -1,45 +1,24 @@
-import { CalendarDays, ChevronLeft, ChevronRight, Clock3, MessageCircle, Plus, Repeat2, Share2, UserRound, X } from 'lucide-react'
+import { CalendarDays, ChevronLeft, ChevronRight, Clock3, LoaderCircle, MessageCircle, Pencil, Plus, Repeat2, Share2, UserRound, X } from 'lucide-react'
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { supabase } from '../lib/supabase'
+import { createAvailableTimes } from '../utils/availability'
 import { formatFullDate, toLocalIso } from '../utils/dates'
-import type { AdminAppointment, AdminRole, AdminTeamMember, AppointmentStatus, ScheduleException, ScheduleSettings } from './types'
+import type { AdminAppointment, AdminRole, AdminService, AdminTeamMember, AppointmentStatus, ScheduleException, ScheduleSettings } from './types'
 
 interface AgendaViewProps {
+  businessId: string
   currentUserId: string
   role: AdminRole
   members: AdminTeamMember[]
+  services: AdminService[]
+  loading: boolean
   appointments: AdminAppointment[]
   schedules: ScheduleSettings[]
   exceptions: ScheduleException[]
   onAppointmentsChange: (appointments: AdminAppointment[]) => void
+  onRefresh: () => Promise<void>
   onNotice: (message: string, tone?: 'success' | 'info' | 'error') => void
   onOpenShare: () => void
-}
-
-function timeToMinutes(time: string): number {
-  const [hours, minutes] = time.split(':').map(Number)
-  return hours * 60 + minutes
-}
-
-function minutesToTime(minutes: number): string {
-  return `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`
-}
-
-function createAvailableTimes(schedule: ScheduleSettings, dateIso: string, exceptions: ScheduleException[]): string[] {
-  const dateException = exceptions.find((item) => item.barberId === schedule.barberId && item.dateIso === dateIso)
-  if (dateException?.type === 'closed') return []
-  const [year, month, day] = dateIso.split('-').map(Number)
-  if (!dateException && !schedule.workdays.includes(new Date(year, month - 1, day).getDay())) return []
-  const start = timeToMinutes(dateException?.start ?? schedule.start)
-  const end = timeToMinutes(dateException?.end ?? schedule.end)
-  const hasCustomBreak = Boolean(dateException?.breakStart && dateException?.breakEnd)
-  const breakStart = dateException ? (hasCustomBreak ? timeToMinutes(dateException.breakStart!) : null) : timeToMinutes(schedule.breakStart)
-  const breakEnd = dateException ? (hasCustomBreak ? timeToMinutes(dateException.breakEnd!) : null) : timeToMinutes(schedule.breakEnd)
-  const times: string[] = []
-  for (let current = start; current + schedule.interval <= end; current += schedule.interval) {
-    const finishesAt = current + schedule.interval
-    if (breakStart === null || breakEnd === null || finishesAt <= breakStart || current >= breakEnd) times.push(minutesToTime(current))
-  }
-  return times
 }
 
 const statusLabels: Record<AppointmentStatus, string> = {
@@ -63,20 +42,23 @@ function weekdayName(dateIso: string): string {
   return weekdayNames[new Date(year, month - 1, day).getDay()]
 }
 
-export function AgendaView({ currentUserId, role, members, appointments, schedules, exceptions, onAppointmentsChange, onNotice, onOpenShare }: AgendaViewProps) {
+export function AgendaView({ businessId, currentUserId, role, members, services, loading, appointments, schedules, exceptions, onAppointmentsChange, onRefresh, onNotice, onOpenShare }: AgendaViewProps) {
   const availableMembers = useMemo(() => members.filter((member) => member.active && (role === 'owner' || member.profileUserId === currentUserId)), [currentUserId, members, role])
   const [dateIso, setDateIso] = useState(toLocalIso(new Date()))
   const [selectedBarberId, setSelectedBarberId] = useState('')
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [showNew, setShowNew] = useState(false)
   const [showCloseTurn, setShowCloseTurn] = useState(false)
-  const [checkout, setCheckout] = useState({ service: 'Corte clásico', amount: '15000', paymentMethod: 'Efectivo' as 'Efectivo' | 'Transferencia' | 'Tarjeta' })
+  const [showEditTurn, setShowEditTurn] = useState(false)
+  const [savingAction, setSavingAction] = useState(false)
+  const [checkout, setCheckout] = useState({ serviceId: '', service: 'Corte clásico', amount: '15000', paymentMethod: 'Efectivo' as 'Efectivo' | 'Transferencia' | 'Tarjeta' })
   const [newAppointment, setNewAppointment] = useState<{ customer: string; phone: string; time: string; barberId: string; recurring: boolean; recurrenceEnd: 'rolling' | 'date'; endDate: string }>({ customer: '', phone: '', time: '09:00', barberId: '', recurring: false, recurrenceEnd: 'rolling', endDate: addDays(toLocalIso(new Date()), 84) })
+  const [editAppointment, setEditAppointment] = useState({ customer: '', phone: '', dateIso: '', time: '', barberId: '' })
 
   const barberFilter = availableMembers.some((member) => member.id === selectedBarberId) ? selectedBarberId : availableMembers[0]?.id ?? ''
 
   useEffect(() => {
-    if (!showNew) return
+    if (!showNew && !selectedId) return
     const scrollPosition = window.scrollY
     const previous = {
       position: document.body.style.position,
@@ -95,7 +77,7 @@ export function AgendaView({ currentUserId, role, members, appointments, schedul
       document.body.style.overflow = previous.overflow
       window.scrollTo(0, scrollPosition)
     }
-  }, [showNew])
+  }, [selectedId, showNew])
 
   const visibleAppointments = useMemo(() => appointments
     .filter((appointment) => appointment.dateIso === dateIso)
@@ -108,7 +90,7 @@ export function AgendaView({ currentUserId, role, members, appointments, schedul
   const reservedCount = visibleAppointments.filter((appointment) => appointment.status === 'confirmed').length
   const selected = appointments.find((appointment) => appointment.id === selectedId)
   const selectedSeries = selected?.recurringSeriesId
-    ? appointments.filter((appointment) => appointment.recurringSeriesId === selected.recurringSeriesId)
+    ? appointments.filter((appointment) => appointment.recurringSeriesId === selected.recurringSeriesId && appointment.status !== 'cancelled')
     : []
 
   const moveDay = (amount: number) => {
@@ -124,20 +106,40 @@ export function AgendaView({ currentUserId, role, members, appointments, schedul
     setShowNew(true)
   }
 
-  const updateStatus = (status: AppointmentStatus) => {
-    if (!selected) return
+  const updateStatus = async (status: AppointmentStatus) => {
+    if (!selected || !supabase) return
+    setSavingAction(true)
+    const { error } = await supabase.from('appointments').update({ status: status === 'no-show' ? 'no_show' : status }).eq('id', selected.id)
+    setSavingAction(false)
+    if (error) {
+      onNotice(error.message, 'error')
+      return
+    }
     onAppointmentsChange(appointments.map((appointment) => appointment.id === selected.id ? {
       ...appointment,
       status,
-      ...(status === 'completed' && !appointment.amount ? { service: 'Corte clásico', amount: 15000, paymentMethod: 'Efectivo' as const } : {}),
     } : appointment))
     onNotice(`Turno marcado como ${statusLabels[status].toLowerCase()}.`, status === 'cancelled' ? 'error' : 'success')
     setSelectedId(null)
   }
 
-  const completeAppointment = (event: FormEvent) => {
+  const completeAppointment = async (event: FormEvent) => {
     event.preventDefault()
-    if (!selected || Number(checkout.amount) <= 0) return
+    if (!selected || !supabase || Number(checkout.amount) <= 0) return
+    setSavingAction(true)
+    const paymentMethod = checkout.paymentMethod === 'Efectivo' ? 'cash' : checkout.paymentMethod === 'Transferencia' ? 'transfer' : 'card'
+    const { error } = await supabase.rpc('complete_appointment', {
+      p_appointment_id: selected.id,
+      p_service_id: checkout.serviceId || null,
+      p_service_name: checkout.service,
+      p_amount: Number(checkout.amount),
+      p_payment_method: paymentMethod,
+    })
+    setSavingAction(false)
+    if (error) {
+      onNotice(error.message, 'error')
+      return
+    }
     onAppointmentsChange(appointments.map((appointment) => appointment.id === selected.id ? {
       ...appointment,
       status: 'completed',
@@ -150,10 +152,9 @@ export function AgendaView({ currentUserId, role, members, appointments, schedul
     setSelectedId(null)
   }
 
-  const createAppointment = (event: FormEvent) => {
+  const createAppointment = async (event: FormEvent) => {
     event.preventDefault()
-    if (!newAppointment.customer.trim() || !newAppointment.phone.trim()) return
-    const seriesId = newAppointment.recurring ? `series-${Date.now()}` : undefined
+    if (!supabase || !newAppointment.customer.trim() || newAppointment.phone.replace(/\D/g, '').length < 8) return
     const lastDate = newAppointment.recurring
       ? (newAppointment.recurrenceEnd === 'rolling' ? addDays(dateIso, 90) : newAppointment.endDate)
       : dateIso
@@ -162,58 +163,114 @@ export function AgendaView({ currentUserId, role, members, appointments, schedul
       return
     }
 
-    const requestedDates: string[] = []
-    for (let occurrenceDate = dateIso; occurrenceDate <= lastDate; occurrenceDate = addDays(occurrenceDate, 7)) requestedDates.push(occurrenceDate)
     const recurringSchedule = schedules.find((schedule) => schedule.barberId === newAppointment.barberId)
-    const freeDates = requestedDates.filter((occurrenceDate) => {
-      const isWorkingTime = !newAppointment.recurring || Boolean(recurringSchedule && createAvailableTimes(recurringSchedule, occurrenceDate, exceptions).includes(newAppointment.time))
-      const isOccupied = appointments.some((appointment) =>
-        appointment.dateIso === occurrenceDate
-        && appointment.time === newAppointment.time
-        && appointment.barberId === newAppointment.barberId
-        && appointment.status !== 'cancelled',
-      )
-      return isWorkingTime && !isOccupied
-    })
-    if (freeDates.length === 0) {
-      onNotice('Ese horario ya está ocupado. Elegí otro para crear el turno.', 'error')
+    if (!recurringSchedule || !createAvailableTimes(recurringSchedule, dateIso, exceptions).includes(newAppointment.time)) {
+      onNotice('Ese horario no forma parte de la jornada disponible.', 'error')
       return
     }
 
-    const createdAt = Date.now()
-    const createdAppointments: AdminAppointment[] = freeDates.map((occurrenceDate, index) => ({
-      id: `manual-${createdAt}-${index}`,
-      dateIso: occurrenceDate,
-      time: newAppointment.time,
-      customer: newAppointment.customer.trim(),
-      phone: newAppointment.phone.trim(),
-      barberId: newAppointment.barberId,
-      status: 'confirmed',
-      source: 'Manual',
-      recurringSeriesId: seriesId,
-      recurringUntil: seriesId ? lastDate : undefined,
-    }))
-    onAppointmentsChange([...appointments, ...createdAppointments])
+    setSavingAction(true)
+    let errorMessage = ''
+    let recurringResult: { created?: number; skipped?: number } | null = null
+    if (newAppointment.recurring) {
+      const { data, error } = await supabase.rpc('create_recurring_appointments', {
+        p_barber_id: newAppointment.barberId,
+        p_customer_name: newAppointment.customer.trim(),
+        p_customer_phone: newAppointment.phone.trim(),
+        p_start_date: dateIso,
+        p_end_date: lastDate,
+        p_start_time: newAppointment.time,
+        p_duration: recurringSchedule.interval,
+      })
+      if (error) errorMessage = error.message
+      else recurringResult = data as { created?: number; skipped?: number }
+    } else {
+      const { error } = await supabase.from('appointments').insert({
+        business_id: businessId,
+        barber_id: newAppointment.barberId,
+        appointment_date: dateIso,
+        start_time: newAppointment.time,
+        duration_minutes: recurringSchedule.interval,
+        customer_name: newAppointment.customer.trim(),
+        customer_phone: newAppointment.phone.trim(),
+        status: 'confirmed',
+        source: 'manual',
+        created_by: currentUserId,
+      })
+      if (error) errorMessage = error.code === '23P01' ? 'Ese horario ya está ocupado.' : error.message
+    }
+    setSavingAction(false)
+    if (errorMessage) {
+      onNotice(errorMessage, 'error')
+      return
+    }
+
+    await onRefresh()
     setShowNew(false)
     setNewAppointment((current) => ({ ...current, customer: '', phone: '', recurring: false, recurrenceEnd: 'rolling' }))
-    const omitted = requestedDates.length - freeDates.length
-    onNotice(newAppointment.recurring
-      ? `Turno fijo creado: ${createdAppointments.length} fechas${omitted ? ` (${omitted} ocupadas se omitieron)` : ''}.`
-      : 'Turno manual agregado a la agenda.', 'success')
+    if (newAppointment.recurring) {
+      onNotice(`Turno fijo creado: ${recurringResult?.created ?? 0} fechas${recurringResult?.skipped ? ` (${recurringResult.skipped} ocupadas se omitieron)` : ''}.`, 'success')
+    } else {
+      onNotice('Turno manual guardado en la agenda.', 'success')
+    }
   }
 
-  const removeRecurringAppointments = (scope: 'one' | 'future' | 'all') => {
-    if (!selected?.recurringSeriesId) return
-    const shouldRemove = (appointment: AdminAppointment) => {
-      if (appointment.recurringSeriesId !== selected.recurringSeriesId) return false
-      if (scope === 'one') return appointment.id === selected.id
-      if (scope === 'future') return appointment.dateIso >= selected.dateIso && appointment.status !== 'completed'
-      return appointment.status !== 'completed'
+  const removeRecurringAppointments = async (scope: 'one' | 'future' | 'all') => {
+    if (!selected?.recurringSeriesId || !supabase) return
+    setSavingAction(true)
+    let query = supabase.from('appointments').update({ status: 'cancelled' }).eq('recurring_series_id', selected.recurringSeriesId).neq('status', 'completed')
+    if (scope === 'one') query = query.eq('id', selected.id)
+    if (scope === 'future') query = query.gte('appointment_date', selected.dateIso)
+    const { error } = await query
+    if (!error && scope === 'all') await supabase.from('recurring_appointment_series').update({ active: false }).eq('id', selected.recurringSeriesId)
+    setSavingAction(false)
+    if (error) {
+      onNotice(error.message, 'error')
+      return
     }
-    const removed = appointments.filter(shouldRemove).length
-    onAppointmentsChange(appointments.filter((appointment) => !shouldRemove(appointment)))
+    await onRefresh()
     setSelectedId(null)
-    onNotice(scope === 'one' ? 'Se liberó esta fecha del turno fijo.' : `${removed} turnos futuros fueron liberados.`, 'success')
+    onNotice(scope === 'one' ? 'Se liberó esta fecha del turno fijo.' : 'Los turnos seleccionados fueron liberados.', 'success')
+  }
+
+  const openCheckout = () => {
+    const service = services[0]
+    if (service) setCheckout({ serviceId: service.id, service: service.name, amount: String(service.price), paymentMethod: 'Efectivo' })
+    setShowCloseTurn(true)
+  }
+
+  const openEdit = () => {
+    if (!selected) return
+    setEditAppointment({ customer: selected.customer, phone: selected.phone, dateIso: selected.dateIso, time: selected.time, barberId: selected.barberId })
+    setShowEditTurn(true)
+  }
+
+  const saveEditedAppointment = async (event: FormEvent) => {
+    event.preventDefault()
+    if (!selected || !supabase || editAppointment.phone.replace(/\D/g, '').length < 8) return
+    const schedule = schedules.find((item) => item.barberId === editAppointment.barberId)
+    if (!schedule || !createAvailableTimes(schedule, editAppointment.dateIso, exceptions).includes(editAppointment.time)) {
+      onNotice('La nueva fecha y hora no forman parte de la jornada disponible.', 'error')
+      return
+    }
+    setSavingAction(true)
+    const { error } = await supabase.from('appointments').update({
+      barber_id: editAppointment.barberId,
+      appointment_date: editAppointment.dateIso,
+      start_time: editAppointment.time,
+      duration_minutes: schedule.interval,
+      customer_name: editAppointment.customer.trim(),
+      customer_phone: editAppointment.phone.trim(),
+    }).eq('id', selected.id)
+    setSavingAction(false)
+    if (error) {
+      onNotice(error.code === '23P01' ? 'Ese horario ya está ocupado.' : error.message, 'error')
+      return
+    }
+    await onRefresh()
+    setShowEditTurn(false)
+    setSelectedId(null)
+    onNotice('Turno actualizado.', 'success')
   }
 
   return (
@@ -233,13 +290,14 @@ export function AgendaView({ currentUserId, role, members, appointments, schedul
       <div className="agenda-heading"><div><h2>{formatFullDate(dateIso)}</h2><span>{availableMembers.find((barber) => barber.id === barberFilter)?.name} · {timelineTimes.length} horarios</span></div><div className="agenda-legend"><span><i className="is-available" /> Disponible</span><span><i className="is-confirmed" /> Confirmado</span><span><i className="is-completed" /> Completado</span></div></div>
 
       <div className="agenda-list agenda-timeline">
-        {timelineTimes.length === 0 && <div className="admin-empty"><CalendarDays /><strong>No hay jornada configurada</strong><span>Revisá el horario habitual o las excepciones de esta fecha.</span></div>}
-        {timelineTimes.map((time) => {
+        {loading && <div className="admin-empty"><LoaderCircle className="admin-auth-state__spinner" /><strong>Cargando agenda</strong></div>}
+        {!loading && timelineTimes.length === 0 && <div className="admin-empty"><CalendarDays /><strong>No hay jornada configurada</strong><span>Revisá el horario habitual o las excepciones de esta fecha.</span></div>}
+        {!loading && timelineTimes.map((time) => {
           const appointment = visibleAppointments.find((item) => item.time === time && item.status !== 'cancelled')
           if (!appointment) return <button type="button" key={time} className="agenda-item agenda-item--available" onClick={() => openNewAppointment(time)}><time>{time}</time><span className="agenda-item__line" /><span className="agenda-item__availability"><strong>Disponible</strong><small>Agregar un turno en este horario</small></span><ChevronRight className="agenda-item__chevron" size={18} /></button>
           const barber = availableMembers.find((item) => item.id === appointment.barberId)
           return (
-            <button type="button" key={appointment.id} className={`agenda-item agenda-item--${appointment.status}`} onClick={() => { setSelectedId(appointment.id); setShowCloseTurn(false) }}>
+            <button type="button" key={appointment.id} className={`agenda-item agenda-item--${appointment.status}`} onClick={() => { setSelectedId(appointment.id); setShowCloseTurn(false); setShowEditTurn(false) }}>
               <time>{appointment.time}</time><span className="agenda-item__line" /><span className="agenda-item__avatar">{barber?.initials}</span>
               <span className="agenda-item__customer"><strong>{appointment.customer}</strong><small>{barber?.name} · {appointment.source}{appointment.recurringSeriesId && <span className="recurring-inline"><Repeat2 size={12} /> Turno fijo</span>}</small></span>
               <span className={`status-badge status-badge--${appointment.status}`}>{statusLabels[appointment.status]}</span>
@@ -257,9 +315,9 @@ export function AgendaView({ currentUserId, role, members, appointments, schedul
             <div className="appointment-contact"><span><UserRound size={18} /></span><div><strong>{selected.customer}</strong><small>+54 {selected.phone}</small></div></div>
             <button className="admin-whatsapp" type="button" onClick={() => onNotice('WhatsApp pendiente de configurar.', 'info')}><MessageCircle size={18} /> Contactar por WhatsApp</button>
             <dl className="appointment-data"><div><dt>Barbero</dt><dd>{availableMembers.find((item) => item.id === selected.barberId)?.name}</dd></div><div><dt>Origen</dt><dd>{selected.source}</dd></div><div><dt>Estado</dt><dd>{statusLabels[selected.status]}</dd></div></dl>
-            {selected.status === 'completed' ? <div className="completed-payment"><span>Registrado en Caja</span><strong>{selected.service}</strong><small>${selected.amount?.toLocaleString('es-AR')} · {selected.paymentMethod}</small></div> : showCloseTurn ? (
-              <form className="admin-form close-turn" onSubmit={completeAppointment}><h3>Cerrar turno</h3><label>Corte realizado<select value={checkout.service} onChange={(event) => setCheckout({ ...checkout, service: event.target.value })}><option>Corte clásico</option><option>Corte y barba</option><option>Barba</option><option>Otro</option></select></label><div className="admin-form__row"><label>Importe<input type="number" min="1" value={checkout.amount} onChange={(event) => setCheckout({ ...checkout, amount: event.target.value })} /></label><label>Método<select value={checkout.paymentMethod} onChange={(event) => setCheckout({ ...checkout, paymentMethod: event.target.value as typeof checkout.paymentMethod })}><option>Efectivo</option><option>Transferencia</option><option>Tarjeta</option></select></label></div><button className="admin-primary" type="submit">Confirmar y enviar a Caja</button><button className="admin-secondary" type="button" onClick={() => setShowCloseTurn(false)}>Volver</button></form>
-            ) : <><div className="appointment-actions"><button type="button" className="admin-primary" onClick={() => setShowCloseTurn(true)}>Marcar completado</button><button type="button" className="admin-secondary" onClick={() => updateStatus('no-show')}>No asistió</button>{!selected.recurringSeriesId && <button type="button" className="admin-danger" onClick={() => updateStatus('cancelled')}>Cancelar turno</button>}</div>{selected.recurringSeriesId && <div className="recurring-actions"><h3>Administrar turno fijo</h3><p>Elegí qué fechas querés liberar. Los turnos ya completados se conservan en Caja.</p><button type="button" onClick={() => removeRecurringAppointments('one')}>Solo esta fecha</button><button type="button" onClick={() => removeRecurringAppointments('future')}>Esta fecha y las siguientes</button><button type="button" className="is-danger" onClick={() => removeRecurringAppointments('all')}>Finalizar toda la serie</button></div>}</>}
+            {showEditTurn ? <form className="admin-form close-turn" onSubmit={saveEditedAppointment}><h3>Editar turno</h3><label>Cliente<input value={editAppointment.customer} onChange={(event) => setEditAppointment({ ...editAppointment, customer: event.target.value })} required /></label><label>Teléfono<input value={editAppointment.phone} onChange={(event) => setEditAppointment({ ...editAppointment, phone: event.target.value })} required /></label><div className="admin-form__row"><label>Fecha<input type="date" value={editAppointment.dateIso} onChange={(event) => setEditAppointment({ ...editAppointment, dateIso: event.target.value })} required /></label><label>Horario<input type="time" step={(schedules.find((item) => item.barberId === editAppointment.barberId)?.interval ?? 30) * 60} value={editAppointment.time} onChange={(event) => setEditAppointment({ ...editAppointment, time: event.target.value })} required /></label></div><label>Barbero<select value={editAppointment.barberId} onChange={(event) => setEditAppointment({ ...editAppointment, barberId: event.target.value })}>{availableMembers.map((member) => <option key={member.id} value={member.id}>{member.name}</option>)}</select></label><button className="admin-primary" type="submit" disabled={savingAction}>{savingAction ? 'Guardando…' : 'Guardar cambios'}</button><button className="admin-secondary" type="button" disabled={savingAction} onClick={() => setShowEditTurn(false)}>Volver</button></form> : selected.status === 'completed' ? <div className="completed-payment"><span>Registrado en Caja</span><strong>{selected.service}</strong><small>${selected.amount?.toLocaleString('es-AR')} · {selected.paymentMethod}</small></div> : showCloseTurn ? (
+              <form className="admin-form close-turn" onSubmit={completeAppointment}><h3>Cerrar turno</h3><label>Corte realizado<select value={checkout.serviceId || 'custom'} onChange={(event) => { const service = services.find((item) => item.id === event.target.value); setCheckout(service ? { ...checkout, serviceId: service.id, service: service.name, amount: String(service.price) } : { ...checkout, serviceId: '', service: 'Otro' }) }}>{services.map((service) => <option key={service.id} value={service.id}>{service.name}</option>)}<option value="custom">Otro</option></select></label><div className="admin-form__row"><label>Importe<input type="number" min="1" value={checkout.amount} onChange={(event) => setCheckout({ ...checkout, amount: event.target.value })} /></label><label>Método<select value={checkout.paymentMethod} onChange={(event) => setCheckout({ ...checkout, paymentMethod: event.target.value as typeof checkout.paymentMethod })}><option>Efectivo</option><option>Transferencia</option><option>Tarjeta</option></select></label></div><button className="admin-primary" type="submit" disabled={savingAction}>{savingAction ? <LoaderCircle className="admin-auth-state__spinner" size={18} /> : null}{savingAction ? 'Registrando…' : 'Confirmar y enviar a Caja'}</button><button className="admin-secondary" type="button" onClick={() => setShowCloseTurn(false)} disabled={savingAction}>Volver</button></form>
+            ) : <><div className="appointment-actions"><button type="button" className="admin-secondary" onClick={openEdit} disabled={savingAction}><Pencil size={16} /> Editar turno</button><button type="button" className="admin-primary" onClick={openCheckout} disabled={savingAction}>Marcar completado</button><button type="button" className="admin-secondary" onClick={() => void updateStatus('no-show')} disabled={savingAction}>No asistió</button>{!selected.recurringSeriesId && <button type="button" className="admin-danger" onClick={() => void updateStatus('cancelled')} disabled={savingAction}>Cancelar turno</button>}</div>{selected.recurringSeriesId && <div className="recurring-actions"><h3>Administrar turno fijo</h3><p>Elegí qué fechas querés liberar. Los turnos ya completados se conservan en Caja.</p><button type="button" onClick={() => void removeRecurringAppointments('one')} disabled={savingAction}>Solo esta fecha</button><button type="button" onClick={() => void removeRecurringAppointments('future')} disabled={savingAction}>Esta fecha y las siguientes</button><button type="button" className="is-danger" onClick={() => void removeRecurringAppointments('all')} disabled={savingAction}>Finalizar toda la serie</button></div>}</>}
           </aside>
         </div>
       )}
@@ -270,10 +328,10 @@ export function AgendaView({ currentUserId, role, members, appointments, schedul
           <form className="admin-form" onSubmit={createAppointment}>
             <label>Cliente<input value={newAppointment.customer} onChange={(event) => setNewAppointment({ ...newAppointment, customer: event.target.value })} placeholder="Nombre y apellido" required /></label>
             <label>Teléfono<input value={newAppointment.phone} onChange={(event) => setNewAppointment({ ...newAppointment, phone: event.target.value })} placeholder="11 2345 6789" required /></label>
-            <div className="admin-form__row"><label>Horario<input type="time" value={newAppointment.time} onChange={(event) => setNewAppointment({ ...newAppointment, time: event.target.value })} /></label><label>Barbero<select value={newAppointment.barberId} onChange={(event) => setNewAppointment({ ...newAppointment, barberId: event.target.value })}>{availableMembers.map((barber) => <option key={barber.id} value={barber.id}>{barber.name}</option>)}</select></label></div>
+            <div className="admin-form__row"><label>Horario<input type="time" step={(schedules.find((item) => item.barberId === newAppointment.barberId)?.interval ?? 30) * 60} value={newAppointment.time} onChange={(event) => setNewAppointment({ ...newAppointment, time: event.target.value })} /></label><label>Barbero<select value={newAppointment.barberId} onChange={(event) => setNewAppointment({ ...newAppointment, barberId: event.target.value })}>{availableMembers.map((barber) => <option key={barber.id} value={barber.id}>{barber.name}</option>)}</select></label></div>
             <label className="recurring-toggle"><input type="checkbox" checked={newAppointment.recurring} onChange={(event) => setNewAppointment({ ...newAppointment, recurring: event.target.checked })} /><span className="recurring-toggle__icon"><Repeat2 size={20} /></span><span><strong>Convertir en turno fijo</strong><small>Se repetirá todos los {weekdayName(dateIso)} a las {newAppointment.time}.</small></span><i /></label>
             {newAppointment.recurring && <div className="recurring-config"><p><CalendarDays size={16} /> ¿Hasta cuándo se repite?</p><label className="recurring-option"><input type="radio" name="recurrence-end" checked={newAppointment.recurrenceEnd === 'rolling'} onChange={() => setNewAppointment({ ...newAppointment, recurrenceEnd: 'rolling' })} /><span><strong>Sin fecha de fin</strong><small>Para esta demo se crean los próximos 90 días.</small></span></label><label className="recurring-option"><input type="radio" name="recurrence-end" checked={newAppointment.recurrenceEnd === 'date'} onChange={() => setNewAppointment({ ...newAppointment, recurrenceEnd: 'date' })} /><span><strong>Elegir una fecha final</strong><small>El último turno se creará antes de esta fecha.</small></span></label>{newAppointment.recurrenceEnd === 'date' && <label className="recurring-end-date">Fecha final<input type="date" min={dateIso} value={newAppointment.endDate} onChange={(event) => setNewAppointment({ ...newAppointment, endDate: event.target.value })} required /></label>}</div>}
-            <button className="admin-primary" type="submit">{newAppointment.recurring ? 'Crear turno fijo' : 'Guardar turno'}</button>
+            <button className="admin-primary" type="submit" disabled={savingAction}>{savingAction && <LoaderCircle className="admin-auth-state__spinner" size={18} />} {savingAction ? 'Guardando…' : newAppointment.recurring ? 'Crear turno fijo' : 'Guardar turno'}</button>
           </form>
         </div></div>
       )}

@@ -1,19 +1,20 @@
 import { CalendarCheck2, Check, Copy, RotateCcw, Scissors } from 'lucide-react'
-import { businessConfig } from '../config'
-import type { BookingState } from '../types'
+import type { Barber, BookingState, PublicBusiness } from '../types'
 import { formatFullDate } from '../utils/dates'
 import { PrimaryButton } from './PrimaryButton'
 import { WhatsAppIcon } from './WhatsAppIcon'
 
 interface ConfirmationStepProps {
   booking: BookingState
+  business: PublicBusiness
+  barbers: Barber[]
   onCopy: () => void
   onWhatsApp: () => void
   onRestart: () => void
 }
 
-export function ConfirmationStep({ booking, onCopy, onWhatsApp, onRestart }: ConfirmationStepProps) {
-  const barber = businessConfig.barbers.find((item) => item.id === booking.barberId)
+export function ConfirmationStep({ booking, business, barbers, onCopy, onWhatsApp, onRestart }: ConfirmationStepProps) {
+  const barber = barbers.find((item) => item.id === booking.barberId)
   if (!booking.dateIso || !booking.time || !booking.reservationCode || !barber) return null
 
   return (
@@ -22,7 +23,7 @@ export function ConfirmationStep({ booking, onCopy, onWhatsApp, onRestart }: Con
         <div className="success-icon"><Check size={34} strokeWidth={2.5} /></div>
         <p className="overline overline--success">Reserva registrada</p>
         <h1>¡Turno confirmado!</h1>
-        <strong>{businessConfig.name}</strong>
+        <strong>{business.name}</strong>
         <p className="confirmation-date">{formatFullDate(booking.dateIso)} · {booking.time} hs</p>
         <p>La reserva ya está registrada. El turno ya figura en la agenda de la barbería.</p>
       </div>
@@ -30,7 +31,7 @@ export function ConfirmationStep({ booking, onCopy, onWhatsApp, onRestart }: Con
       <section className="receipt" aria-labelledby="receipt-title">
         <div className="receipt__header">
           <div><CalendarCheck2 size={20} /><h2 id="receipt-title">Comprobante del turno</h2></div>
-          <img src={businessConfig.logoPath} alt="" />
+          <img src={business.logoUrl} alt="" />
         </div>
         <dl className="receipt__details">
           <div><dt>Cliente</dt><dd>{booking.customer.name}</dd></div>

@@ -1,15 +1,16 @@
 import { CalendarDays, CheckCircle2, Clock3, Scissors } from 'lucide-react'
-import { businessConfig } from '../config'
-import type { BookingState } from '../types'
+import type { Barber, BookingState, PublicBusiness } from '../types'
 import { formatFullDate } from '../utils/dates'
 
 interface BookingSummaryProps {
   booking: BookingState
   detailed?: boolean
+  business: PublicBusiness
+  barbers: Barber[]
 }
 
-export function BookingSummary({ booking, detailed = false }: BookingSummaryProps) {
-  const barber = businessConfig.barbers.find((item) => item.id === booking.barberId)
+export function BookingSummary({ booking, business, barbers, detailed = false }: BookingSummaryProps) {
+  const barber = barbers.find((item) => item.id === booking.barberId)
   if (!barber || !booking.dateIso || !booking.time) return null
 
   return (
@@ -17,8 +18,8 @@ export function BookingSummary({ booking, detailed = false }: BookingSummaryProp
       {!detailed && <div className="summary-ready"><CheckCircle2 size={15} /> Tu selección está lista</div>}
       {detailed && (
         <div className="summary-brand">
-          <img src={businessConfig.logoPath} alt="" />
-          <div><span>Tu turno en</span><strong>{businessConfig.name}</strong></div>
+          <img src={business.logoUrl} alt="" />
+          <div><span>Tu turno en</span><strong>{business.name}</strong></div>
         </div>
       )}
       <div className="summary-items">

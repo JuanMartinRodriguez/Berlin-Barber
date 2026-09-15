@@ -1,13 +1,13 @@
 import { Check } from 'lucide-react'
-import { businessConfig } from '../config'
 import type { Barber } from '../types'
 
 interface BarberSelectorProps {
   selectedId: Barber['id'] | null
+  barbers: Barber[]
   onSelect: (barberId: Barber['id']) => void
 }
 
-export function BarberSelector({ selectedId, onSelect }: BarberSelectorProps) {
+export function BarberSelector({ selectedId, barbers, onSelect }: BarberSelectorProps) {
   return (
     <section className="booking-section" aria-labelledby="barber-title">
       <div className="section-heading">
@@ -15,7 +15,7 @@ export function BarberSelector({ selectedId, onSelect }: BarberSelectorProps) {
         <h2 id="barber-title">Elegí tu barbero</h2>
       </div>
       <div className="barber-grid">
-        {businessConfig.barbers.map((barber) => {
+        {barbers.map((barber) => {
           const selected = barber.id === selectedId
           return (
             <button

@@ -21,10 +21,17 @@ export interface AdminAppointment {
   status: AppointmentStatus
   source: 'Online' | 'Manual'
   service?: string
+  serviceId?: string
   amount?: number
   paymentMethod?: 'Efectivo' | 'Transferencia' | 'Tarjeta'
   recurringSeriesId?: string
   recurringUntil?: string
+}
+
+export interface AdminService {
+  id: string
+  name: string
+  price: number
 }
 
 export interface ScheduleSettings {

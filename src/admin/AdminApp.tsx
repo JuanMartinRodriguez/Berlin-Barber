@@ -9,13 +9,12 @@ import { AdminShell } from './AdminShell'
 import { AgendaView } from './AgendaView'
 import { BarbersView } from './BarbersView'
 import { CashView } from './CashView'
-import { initialAppointments } from './mockData'
 import { OwnerSetup } from './OwnerSetup'
 import { ScheduleView } from './ScheduleView'
 import { SetPassword } from './SetPassword'
 import { ShareBookingModal } from './ShareBookingModal'
 import { SettingsView } from './SettingsView'
-import type { AdminProfile, AdminSection, AdminTeamMember, BusinessSettings, ScheduleException, ScheduleSettings } from './types'
+import type { AdminAppointment, AdminProfile, AdminSection, AdminService, AdminTeamMember, BusinessSettings, ScheduleException, ScheduleSettings } from './types'
 
 function shortTime(value: string | null | undefined, fallback: string): string {
   return value ? value.slice(0, 5) : fallback
@@ -27,7 +26,9 @@ export function AdminApp() {
   const [authLoading, setAuthLoading] = useState(Boolean(supabase))
   const [profileError, setProfileError] = useState(supabase ? '' : 'No se encontró la configuración de Supabase.')
   const [section, setSection] = useState<AdminSection>('agenda')
-  const [appointments, setAppointments] = useState(initialAppointments)
+  const [appointments, setAppointments] = useState<AdminAppointment[]>([])
+  const [appointmentsLoading, setAppointmentsLoading] = useState(false)
+  const [services, setServices] = useState<AdminService[]>([])
   const [schedules, setSchedules] = useState<ScheduleSettings[]>([])
   const [exceptions, setExceptions] = useState<ScheduleException[]>([])
   const [availabilityLoading, setAvailabilityLoading] = useState(false)
@@ -118,6 +119,38 @@ export function AdminApp() {
     setAvailabilityLoading(false)
   }, [])
 
+  const loadAppointments = useCallback(async (businessId: string) => {
+    if (!supabase) return
+    setAppointmentsLoading(true)
+    const [{ data: appointmentRows, error: appointmentsError }, { data: serviceRows, error: servicesError }] = await Promise.all([
+      supabase.from('appointments').select('id, barber_id, service_id, recurring_series_id, appointment_date, start_time, customer_name, customer_phone, status, source, service_name, final_amount, payment_method').eq('business_id', businessId).order('appointment_date').order('start_time'),
+      supabase.from('services').select('id, name, price').eq('business_id', businessId).eq('active', true).order('display_order'),
+    ])
+    if (appointmentsError || servicesError) {
+      showNotice(appointmentsError?.message ?? servicesError?.message ?? 'No pudimos cargar la agenda.', 'error')
+      setAppointmentsLoading(false)
+      return
+    }
+
+    setAppointments((appointmentRows ?? []).map((row) => ({
+      id: row.id,
+      dateIso: row.appointment_date,
+      time: shortTime(row.start_time, '00:00'),
+      customer: row.customer_name,
+      phone: row.customer_phone,
+      barberId: row.barber_id,
+      status: row.status === 'no_show' ? 'no-show' : row.status,
+      source: row.source === 'online' ? 'Online' : 'Manual',
+      service: row.service_name ?? undefined,
+      serviceId: row.service_id ?? undefined,
+      amount: row.final_amount === null ? undefined : Number(row.final_amount),
+      paymentMethod: row.payment_method === 'cash' ? 'Efectivo' : row.payment_method === 'transfer' ? 'Transferencia' : row.payment_method === 'card' ? 'Tarjeta' : undefined,
+      recurringSeriesId: row.recurring_series_id ?? undefined,
+    })))
+    setServices((serviceRows ?? []).map((row) => ({ id: row.id, name: row.name, price: Number(row.price) })))
+    setAppointmentsLoading(false)
+  }, [])
+
   const loadProfile = useCallback(async (userId: string) => {
     if (!supabase) return
     setProfileError('')
@@ -143,10 +176,11 @@ export function AdminApp() {
     setProfile({ userId: data.user_id, businessId: data.business_id, fullName: data.full_name, role: data.role })
     void loadMembers(data.business_id)
     void loadAvailability(data.business_id)
+    void loadAppointments(data.business_id)
 
     const { data: business } = await supabase.from('businesses').select('name, whatsapp, address, logo_url').eq('id', data.business_id).single()
     if (business) setSettings({ name: business.name, whatsapp: business.whatsapp, address: business.address, logoUrl: business.logo_url ?? '' })
-  }, [loadAvailability, loadMembers])
+  }, [loadAppointments, loadAvailability, loadMembers])
 
   useEffect(() => {
     if (!supabase) return
@@ -199,11 +233,11 @@ export function AdminApp() {
 
   const role = profile.role
   let content
-  if (section === 'cash' && role === 'owner') content = <CashView appointments={appointments} />
+  if (section === 'cash' && role === 'owner') content = <CashView appointments={appointments} members={members} loading={appointmentsLoading} />
   else if (section === 'schedule') content = <ScheduleView businessId={profile.businessId} currentUserId={profile.userId} role={role} members={members} loading={availabilityLoading || membersLoading} schedules={schedules} exceptions={exceptions} onSchedulesChange={setSchedules} onExceptionsChange={setExceptions} onNotice={showNotice} />
   else if (section === 'barbers' && role === 'owner') content = <BarbersView members={members} loading={membersLoading} onMembersChange={setMembers} onRefresh={() => loadMembers(profile.businessId)} onNotice={showNotice} />
   else if (section === 'settings' && role === 'owner') content = <SettingsView businessId={profile.businessId} settings={settings} onSettingsChange={setSettings} onNotice={showNotice} onOpenShare={() => setShowShare(true)} />
-  else content = <AgendaView currentUserId={profile.userId} role={role} members={members} appointments={appointments} schedules={schedules} exceptions={exceptions} onAppointmentsChange={setAppointments} onNotice={showNotice} onOpenShare={() => setShowShare(true)} />
+  else content = <AgendaView businessId={profile.businessId} currentUserId={profile.userId} role={role} members={members} services={services} loading={appointmentsLoading} appointments={appointments} schedules={schedules} exceptions={exceptions} onAppointmentsChange={setAppointments} onRefresh={() => loadAppointments(profile.businessId)} onNotice={showNotice} onOpenShare={() => setShowShare(true)} />
 
   return (
     <>

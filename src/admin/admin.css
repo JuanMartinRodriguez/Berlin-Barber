@@ -366,6 +366,7 @@
   .admin-modal-backdrop--appointment { align-items: end; padding: 0; }
   .admin-modal--appointment { width: 100%; max-height: 90vh; max-height: 90dvh; padding-bottom: calc(1.25rem + env(safe-area-inset-bottom)); border-radius: 1.15rem 1.15rem 0 0; }
   .admin-modal--appointment input, .admin-modal--appointment select, .admin-modal--appointment textarea { font-size: 16px; }
+  .admin-drawer input, .admin-drawer select, .admin-drawer textarea { font-size: 16px; }
   .admin-view__header { align-items: stretch; flex-direction: column; }
   .admin-primary--fit { width: 100%; }
   .admin-secondary--fit { width: 100%; }

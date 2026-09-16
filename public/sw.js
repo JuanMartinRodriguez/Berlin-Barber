@@ -13,8 +13,8 @@ self.addEventListener('push', (event) => {
   }
   event.waitUntil(self.registration.showNotification(payload.title, {
     body: payload.body,
-    icon: '/berlin-barber-icon-v2-192.png',
-    badge: '/berlin-barber-icon-v2-192.png',
+    icon: '/berlin-barber-icon-v2-192.png?v=20260916',
+    badge: '/berlin-barber-icon-v2-192.png?v=20260916',
     tag: payload.tag,
     data: { url: payload.url },
   }))

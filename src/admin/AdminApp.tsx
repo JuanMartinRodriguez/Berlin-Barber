@@ -14,6 +14,7 @@ import { ScheduleView } from './ScheduleView'
 import { SetPassword } from './SetPassword'
 import { ShareBookingModal } from './ShareBookingModal'
 import { SettingsView } from './SettingsView'
+import { ServicesView } from './ServicesView'
 import type { AdminAppointment, AdminProfile, AdminSection, AdminService, AdminTeamMember, BusinessSettings, ScheduleException, ScheduleSettings } from './types'
 
 function shortTime(value: string | null | undefined, fallback: string): string {
@@ -276,6 +277,7 @@ export function AdminApp() {
   let content
   if (section === 'cash' && role === 'owner') content = <CashView appointments={appointments} members={members} loading={appointmentsLoading} />
   else if (section === 'schedule') content = <ScheduleView businessId={profile.businessId} currentUserId={profile.userId} role={role} members={members} loading={availabilityLoading || membersLoading} schedules={schedules} exceptions={exceptions} onSchedulesChange={setSchedules} onExceptionsChange={setExceptions} onNotice={showNotice} />
+  else if (section === 'services' && role === 'owner') content = <ServicesView businessId={profile.businessId} onServicesChange={() => loadAppointments(profile.businessId)} onNotice={showNotice} />
   else if (section === 'barbers' && role === 'owner') content = <BarbersView members={members} loading={membersLoading} onMembersChange={setMembers} onRefresh={() => loadMembers(profile.businessId)} onNotice={showNotice} />
   else if (section === 'settings' && role === 'owner') content = <SettingsView businessId={profile.businessId} settings={settings} onSettingsChange={setSettings} onNotice={showNotice} onOpenShare={() => setShowShare(true)} />
   else content = <AgendaView businessId={profile.businessId} currentUserId={profile.userId} role={role} members={members} services={services} loading={appointmentsLoading} appointments={appointments} schedules={schedules} exceptions={exceptions} onAppointmentsChange={setAppointments} onRefresh={() => loadAppointments(profile.businessId)} onNotice={showNotice} onOpenShare={() => setShowShare(true)} />

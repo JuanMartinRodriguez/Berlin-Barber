@@ -1,7 +1,7 @@
 import type { Barber } from '../types'
 
 export type AdminRole = 'owner' | 'barber'
-export type AdminSection = 'agenda' | 'cash' | 'schedule' | 'barbers' | 'settings'
+export type AdminSection = 'agenda' | 'cash' | 'schedule' | 'services' | 'barbers' | 'settings'
 export type AppointmentStatus = 'confirmed' | 'completed' | 'cancelled' | 'no-show'
 
 export interface AdminProfile {

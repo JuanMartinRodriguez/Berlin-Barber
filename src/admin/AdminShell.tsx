@@ -1,4 +1,4 @@
-import { Banknote, CalendarDays, Clock3, LogOut, Settings, Users } from 'lucide-react'
+import { Banknote, CalendarDays, Clock3, LogOut, Scissors, Settings, Users } from 'lucide-react'
 import { businessConfig } from '../config'
 import type { AdminRole, AdminSection } from './types'
 
@@ -17,8 +17,9 @@ const ownerItems = [
   { id: 'agenda' as const, label: 'Agenda', icon: CalendarDays },
   { id: 'cash' as const, label: 'Caja', icon: Banknote },
   { id: 'schedule' as const, label: 'Horarios', icon: Clock3 },
-  { id: 'barbers' as const, label: 'Barberos', icon: Users },
-  { id: 'settings' as const, label: 'Configuración', icon: Settings },
+  { id: 'services' as const, label: 'Servicios', icon: Scissors },
+  { id: 'barbers' as const, label: 'Equipo', icon: Users },
+  { id: 'settings' as const, label: 'Ajustes', icon: Settings },
 ]
 
 const barberItems = [

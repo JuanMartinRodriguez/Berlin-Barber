@@ -1,4 +1,5 @@
-import { createClient } from 'npm:@supabase/supabase-js@2'
+import { createClient } from 'npm:@supabase/supabase-js@2.116.0'
+import { sendPushNotification } from 'npm:@mmmike/web-push@1.0.1/send'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -40,6 +41,32 @@ function addDays(dateIso: string, amount: number): string {
   return date.toISOString().slice(0, 10)
 }
 
+async function sendPushToUser(
+  admin: ReturnType<typeof createClient>,
+  userId: string,
+  payload: { title: string; body: string; url: string; tag: string },
+) {
+  const publicKey = Deno.env.get('VAPID_PUBLIC_KEY') ?? ''
+  const privateKey = Deno.env.get('VAPID_PRIVATE_KEY') ?? ''
+  const subject = Deno.env.get('VAPID_SUBJECT') ?? ''
+  if (!publicKey || !privateKey || !subject) return
+
+  const { data: subscriptions } = await admin.from('push_subscriptions').select('endpoint, p256dh, auth').eq('user_id', userId)
+  for (const item of subscriptions ?? []) {
+    try {
+      const active = await sendPushNotification(
+        { endpoint: item.endpoint, keys: { p256dh: item.p256dh, auth: item.auth } },
+        payload,
+        { publicKey, privateKey, subject },
+        { ttl: 86400, urgency: 'high' },
+      )
+      if (!active) await admin.from('push_subscriptions').delete().eq('endpoint', item.endpoint)
+    } catch {
+      // La reserva queda confirmada aunque un proveedor push esté temporalmente caído.
+    }
+  }
+}
+
 Deno.serve(async (request) => {
   if (request.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
   if (request.method !== 'POST') return Response.json({ message: 'Método no permitido' }, { status: 405, headers: corsHeaders })
@@ -70,7 +97,11 @@ Deno.serve(async (request) => {
       if (payload.action === 'cancel' && appointment.status === 'confirmed') {
         const { error: cancelError } = await admin.from('appointments').update({ status: 'cancelled' }).eq('id', appointment.id).eq('status', 'confirmed')
         if (cancelError) return Response.json({ message: cancelError.message }, { status: 400, headers: corsHeaders })
-        if (appointmentBarber?.profile_user_id) await admin.from('notifications').insert({ business_id: business.id, recipient_user_id: appointmentBarber.profile_user_id, appointment_id: appointment.id, type: 'appointment_cancelled', title: 'Turno cancelado', body: `${appointment.customer_name} canceló el turno del ${appointment.appointment_date.split('-').reverse().join('/')} a las ${appointment.start_time.slice(0, 5)}.` })
+        if (appointmentBarber?.profile_user_id) {
+          const body = `${appointment.customer_name} canceló el turno del ${appointment.appointment_date.split('-').reverse().join('/')} a las ${appointment.start_time.slice(0, 5)}.`
+          await admin.from('notifications').insert({ business_id: business.id, recipient_user_id: appointmentBarber.profile_user_id, appointment_id: appointment.id, type: 'appointment_cancelled', title: 'Turno cancelado', body })
+          await sendPushToUser(admin, appointmentBarber.profile_user_id, { title: 'Turno cancelado', body, url: `/admin?date=${appointment.appointment_date}`, tag: `appointment-${appointment.id}` })
+        }
         appointment.status = 'cancelled'
       }
       return Response.json({ business: { name: business.name, logoUrl: business.logo_url }, appointment: { dateIso: appointment.appointment_date, time: appointment.start_time.slice(0, 5), status: appointment.status, barberName: appointmentBarber?.display_name ?? 'Barbero' } }, { headers: corsHeaders })
@@ -128,14 +159,16 @@ Deno.serve(async (request) => {
     }
 
     if (barber.profile_user_id) {
+      const notificationBody = `${name} reservó el ${dateIso.split('-').reverse().join('/')} a las ${requestedTime}.`
       await admin.from('notifications').insert({
         business_id: business.id,
         recipient_user_id: barber.profile_user_id,
         appointment_id: appointment.id,
         type: 'new_appointment',
         title: 'Nuevo turno reservado',
-        body: `${name} reservó el ${dateIso.split('-').reverse().join('/')} a las ${requestedTime}.`,
+        body: notificationBody,
       })
+      await sendPushToUser(admin, barber.profile_user_id, { title: 'Nuevo turno reservado', body: notificationBody, url: `/admin?date=${dateIso}`, tag: `appointment-${appointment.id}` })
     }
 
     return Response.json({

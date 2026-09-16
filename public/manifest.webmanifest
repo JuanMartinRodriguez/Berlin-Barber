@@ -1,0 +1,19 @@
+{
+  "name": "Berlin Barber",
+  "short_name": "Berlin Barber",
+  "description": "Agenda y gestión de Berlin Barber",
+  "start_url": "/admin",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#090a12",
+  "theme_color": "#090a12",
+  "icons": [
+    {
+      "src": "/logoBerlinBarber.png",
+      "sizes": "1254x1254",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
+

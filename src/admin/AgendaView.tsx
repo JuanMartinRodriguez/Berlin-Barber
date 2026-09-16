@@ -4,6 +4,7 @@ import { supabase } from '../lib/supabase'
 import { createAvailableTimes } from '../utils/availability'
 import { formatFullDate, toLocalIso } from '../utils/dates'
 import type { AdminAppointment, AdminRole, AdminService, AdminTeamMember, AppointmentStatus, ScheduleException, ScheduleSettings } from './types'
+import { PushNotificationCard } from './PushNotificationCard'
 
 interface AgendaViewProps {
   businessId: string
@@ -42,9 +43,14 @@ function weekdayName(dateIso: string): string {
   return weekdayNames[new Date(year, month - 1, day).getDay()]
 }
 
+function initialAgendaDate(): string {
+  const requested = new URLSearchParams(window.location.search).get('date')
+  return requested && /^\d{4}-\d{2}-\d{2}$/.test(requested) ? requested : toLocalIso(new Date())
+}
+
 export function AgendaView({ businessId, currentUserId, role, members, services, loading, appointments, schedules, exceptions, onAppointmentsChange, onRefresh, onNotice, onOpenShare }: AgendaViewProps) {
   const availableMembers = useMemo(() => members.filter((member) => member.active && (role === 'owner' || member.profileUserId === currentUserId)), [currentUserId, members, role])
-  const [dateIso, setDateIso] = useState(toLocalIso(new Date()))
+  const [dateIso, setDateIso] = useState(initialAgendaDate)
   const [selectedBarberId, setSelectedBarberId] = useState('')
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [showNew, setShowNew] = useState(false)
@@ -276,6 +282,8 @@ export function AgendaView({ businessId, currentUserId, role, members, services,
   return (
     <section className="admin-view">
       <div className="admin-view__header"><div><p className="admin-overline">Jornada de trabajo</p><h1>{role === 'owner' ? 'Agenda' : 'Mi agenda'}</h1><p>Visualizá todos los horarios disponibles y reservados.</p></div><div className="admin-header-actions"><button className="admin-secondary admin-secondary--fit" type="button" onClick={onOpenShare}><Share2 size={18} /> Compartir reservas</button><button className="admin-primary admin-primary--fit" type="button" onClick={() => openNewAppointment()}><Plus size={18} /> Nuevo turno</button></div></div>
+
+      <PushNotificationCard onNotice={onNotice} />
 
       <div className="agenda-toolbar admin-card">
         <div className="agenda-date-control"><button type="button" onClick={() => moveDay(-1)} aria-label="Día anterior"><ChevronLeft /></button><label><CalendarDays size={18} /><input type="date" value={dateIso} onChange={(event) => setDateIso(event.target.value)} /></label><button type="button" onClick={() => moveDay(1)} aria-label="Día siguiente"><ChevronRight /></button></div>

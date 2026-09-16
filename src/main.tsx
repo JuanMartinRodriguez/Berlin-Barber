@@ -7,6 +7,12 @@ import { CancellationPage } from './components/CancellationPage'
 import './styles.css'
 import './admin/admin.css'
 
+if ('serviceWorker' in navigator && window.isSecureContext) {
+  window.addEventListener('load', () => {
+    void navigator.serviceWorker.register('/sw.js')
+  })
+}
+
 const isAdminArea = window.location.pathname.startsWith('/admin')
 const cancellationToken = window.location.pathname.match(/^\/cancelar\/([0-9a-f-]+)$/i)?.[1]
 

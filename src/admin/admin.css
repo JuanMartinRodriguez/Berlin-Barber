@@ -210,6 +210,19 @@
 .completed-payment small { color: var(--muted); font-size: 0.65rem; }
 @keyframes drawerIn { from { transform: translateX(100%); } }
 
+.push-card { display: flex; min-height: 4.6rem; align-items: center; gap: 0.8rem; margin-bottom: 1rem; padding: 0.75rem 0.9rem; border-color: rgba(20, 203, 229, 0.2); background: linear-gradient(120deg, rgba(20, 203, 229, 0.07), rgba(139, 92, 246, 0.05) 60%, var(--card)); }
+.push-card__icon { display: grid; width: 2.5rem; height: 2.5rem; flex: 0 0 auto; place-items: center; border: 1px solid rgba(20, 203, 229, 0.28); border-radius: 0.75rem; background: rgba(20, 203, 229, 0.09); color: var(--cyan); }
+.push-card__icon svg { width: 1.2rem; }
+.push-card__copy { min-width: 0; flex: 1; }
+.push-card__copy strong, .push-card__copy small { display: block; }
+.push-card__copy strong { font-size: 0.72rem; }
+.push-card__copy small { margin-top: 0.18rem; color: var(--muted); font-size: 0.59rem; line-height: 1.45; }
+.push-card__actions { display: flex; align-items: center; gap: 0.65rem; }
+.push-card__disable { border: 0; background: transparent; color: var(--muted); cursor: pointer; font-size: 0.58rem; }
+.push-card__disable:hover { color: #f7a6af; }
+.push-card--enabled { border-color: rgba(22, 184, 117, 0.28); background: linear-gradient(120deg, rgba(22, 184, 117, 0.09), rgba(20, 203, 229, 0.04) 65%, var(--card)); }
+.push-card--enabled .push-card__icon { border-color: rgba(22, 184, 117, 0.35); background: var(--success-soft); color: var(--success); }
+
 .cash-filters { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.75rem; }
 .cash-filter-fields { display: flex; gap: 0.5rem; }
 .cash-filter-fields label { display: flex; align-items: center; gap: 0.35rem; color: var(--cyan); }
@@ -363,6 +376,10 @@
 }
 
 @media (max-width: 650px) {
+  .push-card { align-items: flex-start; flex-wrap: wrap; }
+  .push-card__copy { padding-top: 0.25rem; }
+  .push-card > .admin-primary, .push-card__actions { width: 100%; }
+  .push-card__actions .admin-secondary { flex: 1; }
   .admin-modal-backdrop--appointment { align-items: end; padding: 0; }
   .admin-modal--appointment { width: 100%; max-height: 90vh; max-height: 90dvh; padding-bottom: calc(1.25rem + env(safe-area-inset-bottom)); border-radius: 1.15rem 1.15rem 0 0; }
   .admin-modal--appointment input, .admin-modal--appointment select, .admin-modal--appointment textarea { font-size: 16px; }

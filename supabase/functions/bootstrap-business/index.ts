@@ -34,6 +34,12 @@ export default {
     if (ownerName.length < 2 || ownerName.length > 100) return Response.json({ message: 'Revisá tu nombre completo' }, { status: 400 })
     if (!slug || slug.length > 80) return Response.json({ message: 'Revisá el enlace de reservas' }, { status: 400 })
 
+    const { count: businessCount, error: countError } = await context.supabaseAdmin
+      .from('businesses')
+      .select('id', { count: 'exact', head: true })
+    if (countError) return Response.json({ message: 'No pudimos validar el alta del negocio' }, { status: 500 })
+    if ((businessCount ?? 0) > 0) return Response.json({ message: 'El alta pública de dueños está cerrada' }, { status: 403 })
+
     const { data, error } = await context.supabaseAdmin.rpc('bootstrap_business_owner', {
       p_user_id: userId,
       p_business_name: businessName,

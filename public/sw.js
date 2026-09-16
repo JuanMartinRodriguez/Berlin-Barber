@@ -13,8 +13,8 @@ self.addEventListener('push', (event) => {
   }
   event.waitUntil(self.registration.showNotification(payload.title, {
     body: payload.body,
-    icon: '/logoBerlinBarber.png',
-    badge: '/logoBerlinBarber.png',
+    icon: '/app-icon-192.png',
+    badge: '/app-icon-192.png',
     tag: payload.tag,
     data: { url: payload.url },
   }))
@@ -32,4 +32,3 @@ self.addEventListener('notificationclick', (event) => {
     return self.clients.openWindow(target)
   }))
 })
-

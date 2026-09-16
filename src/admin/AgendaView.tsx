@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { supabase } from '../lib/supabase'
 import { createAvailableTimes } from '../utils/availability'
 import { formatFullDate, toLocalIso } from '../utils/dates'
+import { toArgentinaWhatsAppNumber } from '../utils/whatsapp'
 import type { AdminAppointment, AdminRole, AdminService, AdminTeamMember, AppointmentStatus, ScheduleException, ScheduleSettings } from './types'
 import { PushNotificationCard } from './PushNotificationCard'
 
@@ -98,6 +99,12 @@ export function AgendaView({ businessId, currentUserId, role, members, services,
   const selectedSeries = selected?.recurringSeriesId
     ? appointments.filter((appointment) => appointment.recurringSeriesId === selected.recurringSeriesId && appointment.status !== 'cancelled')
     : []
+
+  const contactSelectedByWhatsApp = () => {
+    if (!selected) return
+    const message = `Hola ${selected.customer}, te escribimos de Berlin Barber por tu turno del ${formatFullDate(selected.dateIso).toLowerCase()} a las ${selected.time} hs.`
+    window.open(`https://wa.me/${toArgentinaWhatsAppNumber(selected.phone)}?text=${encodeURIComponent(message)}`, '_blank', 'noopener,noreferrer')
+  }
 
   const moveDay = (amount: number) => {
     const [year, month, day] = dateIso.split('-').map(Number)
@@ -321,7 +328,7 @@ export function AgendaView({ businessId, currentUserId, role, members, services,
             <p className="admin-overline">Detalle del turno</p><h2 id="appointment-title">{selected.time} · {selected.customer}</h2>
             {selected.recurringSeriesId && <div className="recurring-banner"><span><Repeat2 size={18} /></span><div><strong>Turno fijo semanal</strong><small>Todos los {weekdayName(selected.dateIso)} a las {selected.time} · {selectedSeries.length} fechas en agenda</small></div></div>}
             <div className="appointment-contact"><span><UserRound size={18} /></span><div><strong>{selected.customer}</strong><small>+54 {selected.phone}</small></div></div>
-            <button className="admin-whatsapp" type="button" onClick={() => onNotice('WhatsApp pendiente de configurar.', 'info')}><MessageCircle size={18} /> Contactar por WhatsApp</button>
+            <button className="admin-whatsapp" type="button" onClick={contactSelectedByWhatsApp}><MessageCircle size={18} /> Contactar por WhatsApp</button>
             <dl className="appointment-data"><div><dt>Barbero</dt><dd>{availableMembers.find((item) => item.id === selected.barberId)?.name}</dd></div><div><dt>Origen</dt><dd>{selected.source}</dd></div><div><dt>Estado</dt><dd>{statusLabels[selected.status]}</dd></div></dl>
             {showEditTurn ? <form className="admin-form close-turn" onSubmit={saveEditedAppointment}><h3>Editar turno</h3><label>Cliente<input value={editAppointment.customer} onChange={(event) => setEditAppointment({ ...editAppointment, customer: event.target.value })} required /></label><label>Teléfono<input value={editAppointment.phone} onChange={(event) => setEditAppointment({ ...editAppointment, phone: event.target.value })} required /></label><div className="admin-form__row"><label>Fecha<input type="date" value={editAppointment.dateIso} onChange={(event) => setEditAppointment({ ...editAppointment, dateIso: event.target.value })} required /></label><label>Horario<input type="time" step={(schedules.find((item) => item.barberId === editAppointment.barberId)?.interval ?? 30) * 60} value={editAppointment.time} onChange={(event) => setEditAppointment({ ...editAppointment, time: event.target.value })} required /></label></div><label>Barbero<select value={editAppointment.barberId} onChange={(event) => setEditAppointment({ ...editAppointment, barberId: event.target.value })}>{availableMembers.map((member) => <option key={member.id} value={member.id}>{member.name}</option>)}</select></label><button className="admin-primary" type="submit" disabled={savingAction}>{savingAction ? 'Guardando…' : 'Guardar cambios'}</button><button className="admin-secondary" type="button" disabled={savingAction} onClick={() => setShowEditTurn(false)}>Volver</button></form> : selected.status === 'completed' ? <div className="completed-payment"><span>Registrado en Caja</span><strong>{selected.service}</strong><small>${selected.amount?.toLocaleString('es-AR')} · {selected.paymentMethod}</small></div> : showCloseTurn ? (
               <form className="admin-form close-turn" onSubmit={completeAppointment}><h3>Cerrar turno</h3><label>Corte realizado<select value={checkout.serviceId || 'custom'} onChange={(event) => { const service = services.find((item) => item.id === event.target.value); setCheckout(service ? { ...checkout, serviceId: service.id, service: service.name, amount: String(service.price) } : { ...checkout, serviceId: '', service: 'Otro' }) }}>{services.map((service) => <option key={service.id} value={service.id}>{service.name}</option>)}<option value="custom">Otro</option></select></label><div className="admin-form__row"><label>Importe<input type="number" min="1" value={checkout.amount} onChange={(event) => setCheckout({ ...checkout, amount: event.target.value })} /></label><label>Método<select value={checkout.paymentMethod} onChange={(event) => setCheckout({ ...checkout, paymentMethod: event.target.value as typeof checkout.paymentMethod })}><option>Efectivo</option><option>Transferencia</option><option>Tarjeta</option></select></label></div><button className="admin-primary" type="submit" disabled={savingAction}>{savingAction ? <LoaderCircle className="admin-auth-state__spinner" size={18} /> : null}{savingAction ? 'Registrando…' : 'Confirmar y enviar a Caja'}</button><button className="admin-secondary" type="button" onClick={() => setShowCloseTurn(false)} disabled={savingAction}>Volver</button></form>

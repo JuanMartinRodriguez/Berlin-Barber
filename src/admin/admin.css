@@ -19,6 +19,8 @@
 .admin-login__divider::before, .admin-login__divider::after { content: ''; height: 1px; flex: 1; background: var(--border); }
 .admin-login__note { margin: 1rem 0 0; color: #747688; font-size: 0.65rem; line-height: 1.5; text-align: center; }
 .admin-login__note { display: flex; align-items: center; justify-content: center; gap: 0.35rem; }
+.admin-login__recovery { width: 100%; margin-top: 0.85rem; padding: 0.45rem; border: 0; background: transparent; color: #9ba0b8; cursor: pointer; font-size: 0.68rem; font-weight: 750; }
+.admin-login__recovery:hover { color: var(--cyan); }
 .auth-mode { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.3rem; margin-bottom: 1.15rem; padding: 0.25rem; border: 1px solid var(--border); border-radius: 0.75rem; background: #0d0e17; }
 .auth-mode button { min-height: 2.5rem; border: 0; border-radius: 0.55rem; background: transparent; color: var(--muted); cursor: pointer; font-size: 0.69rem; font-weight: 800; }
 .auth-mode button.is-active { background: var(--gradient-selected); color: white; box-shadow: 0 5px 16px rgba(0, 0, 0, 0.18); }

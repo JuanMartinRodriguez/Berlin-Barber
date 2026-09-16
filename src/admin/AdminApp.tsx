@@ -37,6 +37,7 @@ export function AdminApp() {
   const [settings, setSettings] = useState<BusinessSettings>({ name: 'Berlin Barber', whatsapp: '', address: '', logoUrl: '' })
   const [notice, setNotice] = useState<ToastNotice | null>(null)
   const [showShare, setShowShare] = useState(false)
+  const [passwordRecovery, setPasswordRecovery] = useState(new URLSearchParams(window.location.search).get('recovery') === '1')
   const noticeTimeout = useRef<number | null>(null)
 
   const showNotice = (message: string, tone: ToastNotice['tone'] = 'info') => {
@@ -192,8 +193,9 @@ export function AdminApp() {
       if (active) setAuthLoading(false)
     })
 
-    const { data: authListener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+    const { data: authListener } = supabase.auth.onAuthStateChange((event, nextSession) => {
       if (!active) return
+      if (event === 'PASSWORD_RECOVERY') setPasswordRecovery(true)
       setSession(nextSession)
       setSection('agenda')
       if (!nextSession) {
@@ -213,6 +215,29 @@ export function AdminApp() {
       if (noticeTimeout.current) window.clearTimeout(noticeTimeout.current)
     }
   }, [loadProfile])
+
+  useEffect(() => {
+    if (!supabase || !profile?.businessId) return
+    const client = supabase
+    let refreshTimer: number | null = null
+    const refreshAgenda = () => {
+      if (refreshTimer) window.clearTimeout(refreshTimer)
+      refreshTimer = window.setTimeout(() => void loadAppointments(profile.businessId), 250)
+    }
+    const channel = client
+      .channel(`appointments-${profile.businessId}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'appointments', filter: `business_id=eq.${profile.businessId}` }, refreshAgenda)
+      .subscribe()
+    const polling = window.setInterval(refreshAgenda, 30000)
+    const refreshWhenVisible = () => document.visibilityState === 'visible' && refreshAgenda()
+    document.addEventListener('visibilitychange', refreshWhenVisible)
+    return () => {
+      if (refreshTimer) window.clearTimeout(refreshTimer)
+      window.clearInterval(polling)
+      document.removeEventListener('visibilitychange', refreshWhenVisible)
+      void client.removeChannel(channel)
+    }
+  }, [loadAppointments, profile?.businessId])
 
   useEffect(() => {
     if (authLoading) return
@@ -238,6 +263,8 @@ export function AdminApp() {
   if (authLoading) return <main className="admin-auth-state"><LoaderCircle className="admin-auth-state__spinner" /><strong>Preparando tu panel</strong><span>Verificando la sesión segura…</span></main>
 
   if (!session) return <><AdminLogin onNotice={showNotice} /><AppToast notice={notice} /></>
+
+  if (passwordRecovery) return <><SetPassword userId={session.user.id} mode="recovery" onComplete={async () => { setPasswordRecovery(false); window.history.replaceState(null, '', '/admin'); await loadProfile(session.user.id); showNotice('Tu contraseña fue actualizada.', 'success') }} onLogout={logout} /><AppToast notice={notice} /></>
 
   if (profileError) return <main className="admin-auth-state"><ShieldAlert /><strong>No pudimos cargar tu perfil</strong><span>{profileError}</span><button className="admin-secondary admin-secondary--fit" type="button" onClick={() => { setAuthLoading(true); void loadProfile(session.user.id).finally(() => setAuthLoading(false)) }}>Reintentar</button><button className="owner-setup__logout" type="button" onClick={() => void logout()}>Cerrar sesión</button></main>
 

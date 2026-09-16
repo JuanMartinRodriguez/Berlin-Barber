@@ -1,4 +1,4 @@
-import { LockKeyhole, Scissors, ShieldCheck, UserPlus } from 'lucide-react'
+import { KeyRound, LockKeyhole, Scissors, ShieldCheck } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { businessConfig } from '../config'
 import { supabase } from '../lib/supabase'
@@ -7,7 +7,7 @@ interface AdminLoginProps {
   onNotice: (message: string, tone?: 'success' | 'info' | 'error') => void
 }
 
-type AuthMode = 'login' | 'register'
+type AuthMode = 'login' | 'forgot'
 
 function friendlyAuthError(message: string): string {
   if (message.includes('Invalid login credentials')) return 'El correo o la contraseña son incorrectos.'
@@ -19,7 +19,6 @@ function friendlyAuthError(message: string): string {
 
 export function AdminLogin({ onNotice }: AdminLoginProps) {
   const [mode, setMode] = useState<AuthMode>('login')
-  const [fullName, setFullName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [loading, setLoading] = useState(false)
@@ -37,25 +36,20 @@ export function AdminLogin({ onNotice }: AdminLoginProps) {
       setError('Falta configurar la conexión con Supabase.')
       return
     }
-    if (password.length < 8) {
+    if (mode === 'login' && password.length < 8) {
       setError('La contraseña debe tener al menos 8 caracteres.')
       return
     }
-    if (mode === 'register' && fullName.trim().length < 2) {
-      setError('Ingresá tu nombre completo.')
+    if (!email.trim()) {
+      setError('Ingresá tu correo electrónico.')
       return
     }
 
     setLoading(true)
     const result = mode === 'login'
       ? await supabase.auth.signInWithPassword({ email: email.trim(), password })
-      : await supabase.auth.signUp({
-          email: email.trim(),
-          password,
-          options: {
-            emailRedirectTo: `${window.location.origin}/login`,
-            data: { full_name: fullName.trim() },
-          },
+      : await supabase.auth.resetPasswordForEmail(email.trim(), {
+          redirectTo: `${window.location.origin}/login?recovery=1`,
         })
     setLoading(false)
 
@@ -64,10 +58,9 @@ export function AdminLogin({ onNotice }: AdminLoginProps) {
       return
     }
 
-    if (mode === 'register' && !result.data.session) {
-      onNotice('Te enviamos un correo para confirmar la cuenta.', 'success')
+    if (mode === 'forgot') {
+      onNotice('Te enviamos un enlace para crear una contraseña nueva.', 'success')
       setMode('login')
-      setPassword('')
     }
   }
 
@@ -79,22 +72,18 @@ export function AdminLogin({ onNotice }: AdminLoginProps) {
           <div><span>Gestión</span><strong>{businessConfig.name}</strong></div>
         </div>
         <div className="admin-login__heading">
-          <span className="admin-login__icon">{mode === 'login' ? <LockKeyhole size={21} /> : <UserPlus size={21} />}</span>
-          <div><h1>{mode === 'login' ? 'Acceso al equipo' : 'Creá tu cuenta'}</h1><p>{mode === 'login' ? 'Ingresá para administrar tu jornada.' : 'Registrá la cuenta principal del dueño.'}</p></div>
-        </div>
-
-        <div className="auth-mode" role="tablist" aria-label="Acceso o registro">
-          <button type="button" role="tab" aria-selected={mode === 'login'} className={mode === 'login' ? 'is-active' : ''} onClick={() => changeMode('login')}>Ingresar</button>
-          <button type="button" role="tab" aria-selected={mode === 'register'} className={mode === 'register' ? 'is-active' : ''} onClick={() => changeMode('register')}>Crear cuenta</button>
+          <span className="admin-login__icon">{mode === 'login' ? <LockKeyhole size={21} /> : <KeyRound size={21} />}</span>
+          <div><h1>{mode === 'login' ? 'Acceso al equipo' : 'Recuperá tu acceso'}</h1><p>{mode === 'login' ? 'Ingresá para administrar tu jornada.' : 'Te enviaremos un enlace seguro por correo.'}</p></div>
         </div>
 
         <form onSubmit={submit}>
-          {mode === 'register' && <label>Nombre completo<input value={fullName} onChange={(event) => setFullName(event.target.value)} autoComplete="name" placeholder="Nombre y apellido" required /></label>}
           <label>Correo electrónico<input type="email" value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="email" placeholder="nombre@correo.com" required /></label>
-          <label>Contraseña<input type="password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} minLength={8} placeholder="Mínimo 8 caracteres" required /></label>
+          {mode === 'login' && <label>Contraseña<input type="password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="current-password" minLength={8} placeholder="Mínimo 8 caracteres" required /></label>}
           {error && <p className="auth-error" role="alert">{error}</p>}
-          <button className="admin-primary" type="submit" disabled={loading}>{mode === 'login' ? <ShieldCheck size={18} /> : <UserPlus size={18} />} {loading ? 'Procesando…' : mode === 'login' ? 'Ingresar' : 'Crear cuenta de dueño'}</button>
+          <button className="admin-primary" type="submit" disabled={loading}>{mode === 'login' ? <ShieldCheck size={18} /> : <KeyRound size={18} />} {loading ? 'Procesando…' : mode === 'login' ? 'Ingresar' : 'Enviar enlace'}</button>
         </form>
+
+        <button className="admin-login__recovery" type="button" onClick={() => changeMode(mode === 'login' ? 'forgot' : 'login')}>{mode === 'login' ? '¿Olvidaste tu contraseña?' : 'Volver al inicio de sesión'}</button>
 
         <div className="admin-login__security"><ShieldCheck size={17} /><div><strong>Acceso protegido</strong><span>Cada barbero ingresará con su propia cuenta y verá únicamente su agenda.</span></div></div>
         <p className="admin-login__note"><Scissors size={13} /> Tus datos se guardan de forma segura en Supabase.</p>

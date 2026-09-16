@@ -53,7 +53,7 @@ export function AdminLogin({ onNotice }: AdminLoginProps) {
           email: email.trim(),
           password,
           options: {
-            emailRedirectTo: `${window.location.origin}/admin`,
+            emailRedirectTo: `${window.location.origin}/login`,
             data: { full_name: fullName.trim() },
           },
         })

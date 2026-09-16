@@ -12,15 +12,15 @@ const content = {
   terms: {
     title: 'Términos de uso',
     paragraphs: [
-      'Esta es una versión demostrativa del sistema de reservas de Berlin Barber. Los turnos generados en este prototipo no se registran en una agenda real.',
-      'En la versión final, las condiciones de reserva, puntualidad y cancelación serán definidas por la barbería.',
+      'Al confirmar una reserva, el turno queda registrado en la agenda de Berlin Barber con el barbero, la fecha y el horario seleccionados.',
+      'Si necesitás cancelar, utilizá el enlace personal incluido en la confirmación. Las condiciones de puntualidad y atención son definidas por la barbería.',
     ],
   },
   privacy: {
     title: 'Política de privacidad',
     paragraphs: [
-      'En esta demostración los datos ingresados se conservan únicamente durante la sesión actual del navegador y no se envían a ningún servidor.',
-      'La versión final informará el tratamiento y resguardo de los datos personales según corresponda.',
+      'El nombre y el teléfono ingresados se almacenan de forma segura para identificar y gestionar tu reserva.',
+      'La información es utilizada por el equipo de Berlin Barber para administrar los turnos y comunicarse con vos cuando sea necesario. No se vende ni se comparte con terceros con fines comerciales.',
     ],
   },
 }

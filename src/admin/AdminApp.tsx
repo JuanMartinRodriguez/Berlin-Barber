@@ -214,6 +214,20 @@ export function AdminApp() {
     }
   }, [loadProfile])
 
+  useEffect(() => {
+    if (authLoading) return
+    const currentPath = `${window.location.pathname}${window.location.search}`
+    if (!session && window.location.pathname.startsWith('/admin')) {
+      window.sessionStorage.setItem('adminReturnTo', currentPath)
+      window.history.replaceState(null, '', '/login')
+    }
+    if (session && window.location.pathname === '/login') {
+      const returnTo = window.sessionStorage.getItem('adminReturnTo') || '/admin'
+      window.sessionStorage.removeItem('adminReturnTo')
+      window.history.replaceState(null, '', returnTo)
+    }
+  }, [authLoading, session])
+
   const logout = async () => {
     if (supabase) await supabase.auth.signOut()
     setSession(null)

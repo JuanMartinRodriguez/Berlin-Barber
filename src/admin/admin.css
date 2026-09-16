@@ -376,6 +376,7 @@
 }
 
 @media (max-width: 650px) {
+  .admin-login input { font-size: 16px; }
   .push-card { align-items: flex-start; flex-wrap: wrap; }
   .push-card__copy { padding-top: 0.25rem; }
   .push-card > .admin-primary, .push-card__actions { width: 100%; }

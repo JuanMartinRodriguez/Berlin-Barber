@@ -1,4 +1,4 @@
-import { ArrowLeft, CircleAlert, LockKeyhole, ShieldCheck } from 'lucide-react'
+import { ArrowLeft, CircleAlert, LockKeyhole } from 'lucide-react'
 import { type FormEvent, useState } from 'react'
 import type { Barber, BookingState, CustomerData, PublicBusiness } from '../types'
 import { AppHeader } from './AppHeader'
@@ -22,14 +22,13 @@ function phoneDigits(phone: string): string {
 export function CustomerDataStep({ booking, business, barbers, isSubmitting, onBack, onConfirm }: CustomerDataStepProps) {
   const [customer, setCustomer] = useState(booking.customer)
   const [acceptedTerms, setAcceptedTerms] = useState(false)
-  const [verified, setVerified] = useState(false)
   const [touched, setTouched] = useState({ name: false, phone: false })
   const [modal, setModal] = useState<LegalDocument | null>(null)
 
   const nameValid = customer.name.trim().length >= 3 && customer.name.trim().includes(' ')
   const phoneLength = phoneDigits(customer.phone).length
   const phoneValid = phoneLength >= 8 && phoneLength <= 12
-  const formValid = nameValid && phoneValid && acceptedTerms && verified
+  const formValid = nameValid && phoneValid && acceptedTerms
 
   const handlePhoneChange = (value: string) => {
     setCustomer((current) => ({ ...current, phone: value.replace(/[^\d\s()-]/g, '').slice(0, 18) }))
@@ -93,13 +92,6 @@ export function CustomerDataStep({ booking, business, barbers, isSubmitting, onB
             <span className="field-help" id="phone-help">Sin el prefijo internacional.</span>
             {touched.phone && !phoneValid && <span className="field-error" id="phone-error"><CircleAlert size={14} /> Ingresá un teléfono válido de 8 a 12 dígitos.</span>}
           </div>
-
-          <label className="check-card">
-            <input type="checkbox" checked={verified} onChange={(event) => setVerified(event.target.checked)} />
-            <span className="custom-check" aria-hidden="true" />
-            <ShieldCheck size={21} />
-            <span><strong>Verificación de seguridad</strong><small>Simulada para este prototipo</small></span>
-          </label>
 
           <label className="terms-check">
             <input type="checkbox" checked={acceptedTerms} onChange={(event) => setAcceptedTerms(event.target.checked)} />

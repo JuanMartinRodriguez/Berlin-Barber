@@ -13,7 +13,7 @@ if ('serviceWorker' in navigator && window.isSecureContext) {
   })
 }
 
-const isAdminArea = window.location.pathname.startsWith('/admin')
+const isAdminArea = window.location.pathname.startsWith('/admin') || window.location.pathname === '/login'
 const cancellationToken = window.location.pathname.match(/^\/cancelar\/([0-9a-f-]+)$/i)?.[1]
 
 createRoot(document.getElementById('root')!).render(

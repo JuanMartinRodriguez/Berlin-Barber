@@ -2,6 +2,7 @@
   "name": "Berlin Barber",
   "short_name": "Berlin Barber",
   "description": "Agenda y gestión de Berlin Barber",
+  "id": "/admin",
   "start_url": "/admin",
   "scope": "/",
   "display": "standalone",
@@ -9,19 +10,19 @@
   "theme_color": "#090a12",
   "icons": [
     {
-      "src": "/app-icon-192.png",
+      "src": "/berlin-barber-icon-v2-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/app-icon-512.png",
+      "src": "/berlin-barber-icon-v2-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/app-icon-maskable-512.png",
+      "src": "/berlin-barber-icon-v2-maskable-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"

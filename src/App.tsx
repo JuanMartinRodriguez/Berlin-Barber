@@ -9,7 +9,7 @@ import { supabase } from './lib/supabase'
 import type { ScheduleException, ScheduleSettings } from './admin/types'
 import type { Barber, BookingState, BookingView, CustomerData, PublicBusiness, ToastNotice } from './types'
 import { createAvailableTimes } from './utils/availability'
-import { getNextDays } from './utils/dates'
+import { formatFullDate, getNextDays } from './utils/dates'
 
 const initialBooking: BookingState = {
   barberId: null,
@@ -164,7 +164,11 @@ export default function App() {
       showNotice('WhatsApp pendiente de configurar', 'info')
       return
     }
-    const message = encodeURIComponent(`Hola, aviso por mi turno ${booking.reservationCode} en ${business.name}.`)
+    const barber = barbers.find((item) => item.id === booking.barberId)
+    const formattedDate = booking.dateIso ? formatFullDate(booking.dateIso).toLowerCase() : ''
+    const message = encodeURIComponent(
+      `Hola, soy ${booking.customer.name}. Reservé un turno para el ${formattedDate} a las ${booking.time} hs${barber ? ` con ${barber.name}` : ''}.`,
+    )
     window.open(`https://wa.me/${business.whatsapp.replace(/\D/g, '')}?text=${message}`, '_blank', 'noopener,noreferrer')
   }
 

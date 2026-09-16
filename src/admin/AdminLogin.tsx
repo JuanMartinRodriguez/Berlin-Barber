@@ -14,30 +14,59 @@ function friendlyAuthError(message: string): string {
   if (message.includes('User already registered')) return 'Ya existe una cuenta con ese correo.'
   if (message.includes('Password should be')) return 'La contraseña debe tener al menos 8 caracteres.'
   if (message.includes('Email rate limit')) return 'Se enviaron demasiados correos. Esperá unos minutos.'
+  if (message.includes('Email not confirmed')) return 'Primero tenés que confirmar tu correo. Podés reenviar el enlace desde esta pantalla.'
+  if (message.includes('expired') || message.includes('invalid') || message.includes('otp_expired')) return 'El enlace de confirmación venció o ya fue utilizado. Solicitá uno nuevo.'
   return message
 }
 
 export function AdminLogin({ onNotice }: AdminLoginProps) {
+  const callbackParams = new URLSearchParams(window.location.hash.replace(/^#/, ''))
+  const [callbackError] = useState(() => callbackParams.get('error_description') ?? callbackParams.get('error_code'))
   const [mode, setMode] = useState<AuthMode>('login')
   const [registrationOpen, setRegistrationOpen] = useState(false)
   const [fullName, setFullName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [loading, setLoading] = useState(false)
-  const [error, setError] = useState('')
+  const [error, setError] = useState(() => callbackError ? friendlyAuthError(callbackError) : '')
+  const [canResendConfirmation, setCanResendConfirmation] = useState(Boolean(callbackError))
 
   useEffect(() => {
+    if (callbackError) window.history.replaceState(null, '', '/login')
+
     if (!supabase) return
     let active = true
     void supabase.from('businesses').select('id', { count: 'exact', head: true }).then(({ count, error: countError }) => {
       if (active && !countError) setRegistrationOpen((count ?? 0) === 0)
     })
     return () => { active = false }
-  }, [])
+  }, [callbackError])
 
   const changeMode = (nextMode: AuthMode) => {
     setMode(nextMode)
     setError('')
+    setCanResendConfirmation(false)
+  }
+
+  const resendConfirmation = async () => {
+    setError('')
+    if (!supabase) return
+    if (!email.trim()) {
+      setError('Ingresá el correo con el que creaste la cuenta.')
+      return
+    }
+    setLoading(true)
+    const { error: resendError } = await supabase.auth.resend({
+      type: 'signup',
+      email: email.trim(),
+      options: { emailRedirectTo: `${window.location.origin}/login` },
+    })
+    setLoading(false)
+    if (resendError) {
+      setError(friendlyAuthError(resendError.message))
+      return
+    }
+    onNotice('Te enviamos un nuevo enlace de confirmación.', 'success')
   }
 
   const submit = async (event: FormEvent) => {
@@ -84,6 +113,7 @@ export function AdminLogin({ onNotice }: AdminLoginProps) {
 
     if (authError) {
       setError(friendlyAuthError(authError))
+      setCanResendConfirmation(authError.includes('Email not confirmed'))
       return
     }
 
@@ -92,6 +122,7 @@ export function AdminLogin({ onNotice }: AdminLoginProps) {
       setMode('login')
     } else if (mode === 'signup' && !signupHasSession) {
       onNotice('Revisá tu correo para confirmar la cuenta y continuar.', 'success')
+      setCanResendConfirmation(true)
       setMode('login')
     }
   }
@@ -119,6 +150,7 @@ export function AdminLogin({ onNotice }: AdminLoginProps) {
         </form>
 
         {mode !== 'signup' && <button className="admin-login__recovery" type="button" onClick={() => changeMode(mode === 'login' ? 'forgot' : 'login')}>{mode === 'login' ? '¿Olvidaste tu contraseña?' : 'Volver al inicio de sesión'}</button>}
+        {mode === 'login' && canResendConfirmation && <button className="admin-login__recovery" type="button" disabled={loading} onClick={() => void resendConfirmation()}>Reenviar correo de confirmación</button>}
 
         <div className="admin-login__security"><ShieldCheck size={17} /><div><strong>Acceso protegido</strong><span>Cada barbero ingresará con su propia cuenta y verá únicamente su agenda.</span></div></div>
         <p className="admin-login__note"><Scissors size={13} /> Tus datos se guardan de forma segura en Supabase.</p>

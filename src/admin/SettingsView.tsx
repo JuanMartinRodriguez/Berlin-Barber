@@ -91,7 +91,7 @@ export function SettingsView({ businessId, settings, onSettingsChange, onNotice,
       <div className="settings-layout">
         <form className="admin-card admin-form settings-form" onSubmit={saveSettings}>
           <label><span><Store size={17} /> Nombre de la barbería</span><input value={settings.name} onChange={(event) => onSettingsChange({ ...settings, name: event.target.value })} required /></label>
-          <label><span><MessageCircle size={17} /> Número de WhatsApp</span><div className="settings-phone"><b>+54</b><input inputMode="tel" value={settings.whatsapp} onChange={(event) => onSettingsChange({ ...settings, whatsapp: event.target.value.replace(/[^\d\s]/g, '') })} placeholder="11 2345 6789" /></div></label>
+          <label><span><MessageCircle size={17} /> Número de WhatsApp</span><div className="settings-phone"><b>+54 9</b><input inputMode="tel" value={settings.whatsapp} onChange={(event) => onSettingsChange({ ...settings, whatsapp: event.target.value.replace(/[^\d\s]/g, '') })} placeholder="11 2345 6789" /></div></label>
           <label><span><MapPin size={17} /> Dirección</span><input value={settings.address} onChange={(event) => onSettingsChange({ ...settings, address: event.target.value })} placeholder="Calle, número y localidad" /></label>
           <button className="admin-primary" type="submit" disabled={saving}>{saving ? <LoaderCircle className="button-spinner" size={18} /> : <Save size={18} />} {saving ? 'Guardando…' : 'Guardar cambios'}</button>
         </form>

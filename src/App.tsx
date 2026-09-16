@@ -10,6 +10,7 @@ import type { ScheduleException, ScheduleSettings } from './admin/types'
 import type { Barber, BookingState, BookingView, CustomerData, PublicBusiness, ToastNotice } from './types'
 import { createAvailableTimes } from './utils/availability'
 import { formatFullDate, getNextDays } from './utils/dates'
+import { toArgentinaWhatsAppNumber } from './utils/whatsapp'
 
 const initialBooking: BookingState = {
   barberId: null,
@@ -169,7 +170,7 @@ export default function App() {
     const message = encodeURIComponent(
       `Hola, soy ${booking.customer.name}. Reservé un turno para el ${formattedDate} a las ${booking.time} hs${barber ? ` con ${barber.name}` : ''}.`,
     )
-    window.open(`https://wa.me/${business.whatsapp.replace(/\D/g, '')}?text=${message}`, '_blank', 'noopener,noreferrer')
+    window.open(`https://wa.me/${toArgentinaWhatsAppNumber(business.whatsapp)}?text=${message}`, '_blank', 'noopener,noreferrer')
   }
 
   const restart = () => {

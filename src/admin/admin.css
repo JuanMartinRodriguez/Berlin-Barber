@@ -384,6 +384,133 @@
 .share-native small { margin-top: 0.1rem; color: var(--muted); font-size: 0.57rem; font-weight: 600; }
 .share-native > svg { color: var(--cyan); }
 
+/* El panel usa el mismo recorrido violeta–cian en todos sus bordes principales. */
+:where(
+  .admin-login__card,
+  .auth-mode,
+  .admin-profile,
+  .admin-card,
+  .agenda-date-control > button,
+  .agenda-date-control > label,
+  .admin-segmented,
+  .agenda-summary article,
+  .agenda-item,
+  .admin-modal,
+  .appointment-contact,
+  .recurring-banner,
+  .recurring-actions button,
+  .recurring-toggle,
+  .recurring-config,
+  .admin-tabs button,
+  .interval-selector button,
+  .weekday-selector button,
+  .exception-date-picker,
+  .exception-types button,
+  .optional-break,
+  .exception-break,
+  .service-price-input,
+  .logo-setting__preview,
+  .share-link,
+  .share-preview,
+  .admin-secondary,
+  .admin-icon-button
+) { position: relative; border-color: transparent; }
+
+:where(
+  .admin-login__card,
+  .auth-mode,
+  .admin-profile,
+  .admin-card,
+  .agenda-date-control > button,
+  .agenda-date-control > label,
+  .admin-segmented,
+  .agenda-summary article,
+  .agenda-item,
+  .admin-modal,
+  .appointment-contact,
+  .recurring-banner,
+  .recurring-actions button,
+  .recurring-toggle,
+  .recurring-config,
+  .admin-tabs button,
+  .interval-selector button,
+  .weekday-selector button,
+  .exception-date-picker,
+  .exception-types button,
+  .optional-break,
+  .exception-break,
+  .service-price-input,
+  .logo-setting__preview,
+  .share-link,
+  .share-preview,
+  .admin-secondary,
+  .admin-icon-button
+)::before {
+  content: '';
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  padding: 1px;
+  border-radius: inherit;
+  background: linear-gradient(115deg, rgba(117, 85, 196, 0.28), rgba(139, 92, 246, 0.72), rgba(20, 203, 229, 0.68), rgba(88, 114, 189, 0.38), rgba(117, 85, 196, 0.28));
+  background-size: 300% 300%;
+  opacity: 0.68;
+  pointer-events: none;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  animation: animatedEdgeFlow 8s ease-in-out infinite;
+}
+
+:where(
+  .admin-card,
+  .agenda-item,
+  .admin-tabs button,
+  .interval-selector button,
+  .weekday-selector button,
+  .exception-types button,
+  .admin-secondary,
+  .admin-icon-button
+):hover::before,
+:where(.admin-tabs button.is-active, .interval-selector button.is-active, .weekday-selector button.is-active)::before { opacity: 1; animation-duration: 5.5s; }
+
+.admin-login input,
+.admin-form input,
+.admin-form select,
+.schedule-block input,
+.schedule-block select,
+.exception-card input,
+.exception-card select,
+.cash-filter-fields input,
+.cash-filter-fields select,
+.settings-phone {
+  border-color: transparent;
+  background:
+    linear-gradient(#10111b, #10111b) padding-box,
+    linear-gradient(115deg, rgba(117, 85, 196, 0.48), rgba(139, 92, 246, 0.72), rgba(20, 203, 229, 0.66), rgba(117, 85, 196, 0.48)) border-box;
+  background-size: 100% 100%, 280% 280%;
+  animation: animatedBorderFlow 8s ease-in-out infinite;
+}
+
+.admin-login input:focus,
+.admin-form input:focus,
+.admin-form select:focus,
+.schedule-block input:focus,
+.schedule-block select:focus,
+.exception-card input:focus,
+.exception-card select:focus,
+.cash-filter-fields input:focus,
+.cash-filter-fields select:focus,
+.settings-phone:focus-within {
+  background:
+    linear-gradient(#10111b, #10111b) padding-box,
+    linear-gradient(115deg, #7555c4, #8b5cf6, #14cbe5, #7555c4) border-box;
+  background-size: 100% 100%, 280% 280%;
+  animation-duration: 4.5s;
+}
+
+.admin-primary { background-size: 240% 240%; animation: primaryGradientFlow 7s ease-in-out infinite; }
+
 @media (max-width: 900px) {
   .admin-layout { display: block; min-height: 100dvh; padding-bottom: calc(4.9rem + env(safe-area-inset-bottom)); }
   .admin-sidebar { display: none; }
@@ -453,4 +580,8 @@
 @media (max-width: 520px) {
   .admin-time-row { width: min(100%, 17rem); gap: 1rem; }
   .admin-time-select { min-height: 3.5rem; padding-inline: 0.55rem; font-size: 0.95rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; }
 }

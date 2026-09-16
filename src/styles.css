@@ -541,7 +541,105 @@ input:checked + .custom-check::after { content: ''; position: absolute; top: 0.1
 .toast--error svg { color: var(--error); }
 .toast.is-visible { opacity: 1; transform: translate(-50%, 0); }
 
+/* Borde de neón en movimiento. Conserva el fondo original de cada componente. */
+:where(
+  .step-pill,
+  .booking-section,
+  .barber-card,
+  .date-slider__control,
+  .date-card,
+  .time-slot,
+  .bottom-dock .booking-summary,
+  .booking-summary--detailed,
+  .customer-form,
+  .check-card,
+  .modal,
+  .icon-button,
+  .primary-button:not(.whatsapp-button),
+  .secondary-button,
+  .receipt__details .receipt__code,
+  .cancellation-alert,
+  .cancellation-success
+) { position: relative; border-color: transparent; }
+
+:where(
+  .step-pill,
+  .booking-section,
+  .barber-card:not(.is-selected),
+  .date-slider__control,
+  .date-card,
+  .time-slot,
+  .bottom-dock .booking-summary,
+  .booking-summary--detailed,
+  .customer-form,
+  .check-card,
+  .modal,
+  .icon-button,
+  .primary-button:not(.whatsapp-button),
+  .secondary-button,
+  .receipt__details .receipt__code,
+  .cancellation-alert,
+  .cancellation-success
+)::before,
+.barber-card.is-selected::after,
+.receipt::after {
+  content: '';
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  padding: 1px;
+  border-radius: inherit;
+  background: linear-gradient(115deg, rgba(117, 85, 196, 0.3), rgba(139, 92, 246, 0.78), rgba(20, 203, 229, 0.72), rgba(88, 114, 189, 0.4), rgba(139, 92, 246, 0.3));
+  background-size: 300% 300%;
+  opacity: 0.72;
+  pointer-events: none;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  animation: animatedEdgeFlow 8s ease-in-out infinite;
+}
+
+:where(.barber-card.is-selected, .date-card.is-selected, .time-slot.is-selected)::before,
+.barber-card.is-selected::after { opacity: 1; animation-duration: 5.5s; }
+
+:where(
+  .step-pill,
+  .booking-section,
+  .barber-card,
+  .date-slider__control,
+  .date-card,
+  .time-slot,
+  .customer-form,
+  .modal,
+  .icon-button,
+  .secondary-button
+):hover::before { opacity: 1; }
+
+.field-group > input:not([aria-invalid='true']),
+.phone-input:not(.has-error) {
+  border-color: transparent;
+  background:
+    linear-gradient(var(--surface-soft), var(--surface-soft)) padding-box,
+    linear-gradient(115deg, rgba(117, 85, 196, 0.48), rgba(139, 92, 246, 0.74), rgba(20, 203, 229, 0.68), rgba(117, 85, 196, 0.48)) border-box;
+  background-size: 100% 100%, 280% 280%;
+  animation: animatedBorderFlow 8s ease-in-out infinite;
+}
+
+.field-group > input:not([aria-invalid='true']):focus,
+.phone-input:not(.has-error):focus-within {
+  background:
+    linear-gradient(var(--surface-soft), var(--surface-soft)) padding-box,
+    linear-gradient(115deg, #7555c4, #8b5cf6, #14cbe5, #7555c4) border-box;
+  background-size: 100% 100%, 280% 280%;
+  animation-duration: 4.5s;
+}
+
+.primary-button:not(.whatsapp-button) { background-size: 240% 240%; animation: primaryGradientFlow 7s ease-in-out infinite; }
+
 @keyframes spin { to { transform: rotate(360deg); } }
+@keyframes animatedEdgeFlow { 0%, 100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+@keyframes animatedBorderFlow { 0%, 100% { background-position: 0 0, 0% 50%; } 50% { background-position: 0 0, 100% 50%; } }
+@keyframes primaryGradientFlow { 0%, 100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
 @keyframes viewEnter { from { opacity: 0; transform: translateX(1.15rem); } to { opacity: 1; transform: translateX(0); } }
 @keyframes selectionPop { from { transform: scale(0.65); } to { transform: scale(1); } }
 @keyframes successEnter { from { opacity: 0; transform: scale(0.65) rotate(-8deg); } to { opacity: 1; transform: scale(1) rotate(0); } }

@@ -3,7 +3,9 @@ import { createRoot } from 'react-dom/client'
 import '@fontsource-variable/manrope'
 import App from './App'
 import { AdminApp } from './admin/AdminApp'
+import { DemoAdminApp } from './admin/DemoAdminApp'
 import { CancellationPage } from './components/CancellationPage'
+import { isDemoMode } from './lib/supabase'
 import './styles.css'
 import './admin/admin.css'
 
@@ -18,6 +20,6 @@ const cancellationToken = window.location.pathname.match(/^\/cancelar\/([0-9a-f-
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    {isAdminArea ? <AdminApp /> : cancellationToken ? <CancellationPage token={cancellationToken} /> : <App />}
+    {isAdminArea ? (isDemoMode ? <DemoAdminApp /> : <AdminApp />) : cancellationToken ? <CancellationPage token={cancellationToken} /> : <App />}
   </StrictMode>,
 )

@@ -14,6 +14,7 @@ interface ServicesViewProps {
   businessId: string
   onServicesChange: () => Promise<void>
   onNotice: (message: string, tone?: 'success' | 'info' | 'error') => void
+  demoServices?: ServiceRow[]
 }
 
 const emptyForm = { name: '', price: '' }
@@ -22,7 +23,7 @@ function formatPrice(value: number): string {
   return new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 }).format(value)
 }
 
-export function ServicesView({ businessId, onServicesChange, onNotice }: ServicesViewProps) {
+export function ServicesView({ businessId, onServicesChange, onNotice, demoServices }: ServicesViewProps) {
   const [services, setServices] = useState<ServiceRow[]>([])
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
@@ -32,6 +33,11 @@ export function ServicesView({ businessId, onServicesChange, onNotice }: Service
   const [form, setForm] = useState(emptyForm)
 
   const loadServices = useCallback(async () => {
+    if (demoServices) {
+      setServices(demoServices)
+      setLoading(false)
+      return
+    }
     if (!supabase) return
     const { data, error } = await supabase.from('services')
       .select('id, name, price, active, display_order')
@@ -50,7 +56,7 @@ export function ServicesView({ businessId, onServicesChange, onNotice }: Service
       active: item.active,
       displayOrder: item.display_order,
     })))
-  }, [businessId, onNotice])
+  }, [businessId, demoServices, onNotice])
 
   useEffect(() => {
     void Promise.resolve().then(loadServices)
@@ -70,13 +76,21 @@ export function ServicesView({ businessId, onServicesChange, onNotice }: Service
 
   const saveService = async (event: FormEvent) => {
     event.preventDefault()
-    if (!supabase) return
     const name = form.name.trim()
     const price = Number(form.price)
     if (name.length < 2 || !Number.isFinite(price) || price < 0) {
       onNotice('Ingresá un nombre y un precio válidos.', 'error')
       return
     }
+    if (demoServices) {
+      setServices((current) => editing
+        ? current.map((item) => item.id === editing.id ? { ...item, name, price } : item)
+        : [...current, { id: `demo-service-${Date.now()}`, name, price, active: true, displayOrder: current.length + 1 }])
+      setShowForm(false)
+      onNotice(editing ? 'Servicio actualizado en la demostración.' : 'Servicio creado en la demostración.', 'success')
+      return
+    }
+    if (!supabase) return
     setSaving(true)
     const operation = editing
       ? supabase.from('services').update({ name, price }).eq('id', editing.id).eq('business_id', businessId)
@@ -94,6 +108,11 @@ export function ServicesView({ businessId, onServicesChange, onNotice }: Service
   }
 
   const toggleService = async (service: ServiceRow) => {
+    if (demoServices) {
+      setServices((current) => current.map((item) => item.id === service.id ? { ...item, active: !item.active } : item))
+      onNotice(service.active ? 'Servicio pausado en la demostración.' : 'Servicio activado en la demostración.', 'info')
+      return
+    }
     if (!supabase) return
     setUpdatingId(service.id)
     const { error } = await supabase.from('services').update({ active: !service.active }).eq('id', service.id).eq('business_id', businessId)

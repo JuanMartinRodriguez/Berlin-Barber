@@ -5,7 +5,8 @@ import { BookingStep } from './components/BookingStep'
 import { ConfirmationStep } from './components/ConfirmationStep'
 import { CustomerDataStep } from './components/CustomerDataStep'
 import { businessConfig } from './config'
-import { supabase } from './lib/supabase'
+import { isDemoMode, supabase } from './lib/supabase'
+import { initialAppointments, initialExceptions, initialSchedules } from './admin/mockData'
 import type { ScheduleException, ScheduleSettings } from './admin/types'
 import type { Barber, BookingState, BookingView, CustomerData, PublicBusiness, ToastNotice } from './types'
 import { createAvailableTimes } from './utils/availability'
@@ -22,18 +23,26 @@ const initialBooking: BookingState = {
 }
 
 const fallbackBusiness: PublicBusiness = { id: '', name: businessConfig.name, slug: 'berlin-barber', whatsapp: '', address: '', logoUrl: businessConfig.logoPath, timezone: 'America/Argentina/Cordoba' }
+const demoBusiness: PublicBusiness = { ...fallbackBusiness, id: 'demo-business', whatsapp: '11 2345 6789', address: 'Av. Siempre Viva 123' }
+const demoOccupied = initialAppointments.filter((item) => item.status === 'confirmed' || item.status === 'completed').map((item) => ({ barberId: item.barberId, dateIso: item.dateIso, time: item.time }))
+
+function initialServerTime() {
+  if (!isDemoMode) return { today: '', time: '' }
+  const now = new Date()
+  return { today: now.toLocaleDateString('en-CA'), time: now.toTimeString().slice(0, 5) }
+}
 
 export default function App() {
   const [view, setView] = useState<BookingView>('selection')
   const [booking, setBooking] = useState<BookingState>(initialBooking)
   const [isSubmitting, setIsSubmitting] = useState(false)
-  const [availabilityLoading, setAvailabilityLoading] = useState(true)
-  const [business, setBusiness] = useState<PublicBusiness>(fallbackBusiness)
-  const [barbers, setBarbers] = useState<Barber[]>([])
-  const [schedules, setSchedules] = useState<ScheduleSettings[]>([])
-  const [exceptions, setExceptions] = useState<ScheduleException[]>([])
-  const [occupied, setOccupied] = useState<{ barberId: string; dateIso: string; time: string }[]>([])
-  const [serverNow, setServerNow] = useState({ today: '', time: '' })
+  const [availabilityLoading, setAvailabilityLoading] = useState(!isDemoMode)
+  const [business, setBusiness] = useState<PublicBusiness>(isDemoMode ? demoBusiness : fallbackBusiness)
+  const [barbers, setBarbers] = useState<Barber[]>(isDemoMode ? businessConfig.barbers : [])
+  const [schedules, setSchedules] = useState<ScheduleSettings[]>(isDemoMode ? initialSchedules : [])
+  const [exceptions, setExceptions] = useState<ScheduleException[]>(isDemoMode ? initialExceptions : [])
+  const [occupied, setOccupied] = useState<{ barberId: string; dateIso: string; time: string }[]>(isDemoMode ? demoOccupied : [])
+  const [serverNow, setServerNow] = useState(initialServerTime)
   const [notice, setNotice] = useState<ToastNotice | null>(null)
   const noticeTimeout = useRef<number | null>(null)
   const showNotice = (message: string, tone: ToastNotice['tone'] = 'info') => {
@@ -54,6 +63,7 @@ export default function App() {
   }, [booking.barberId, booking.dateIso, exceptions, occupied, schedules, serverNow])
 
   useEffect(() => {
+    if (isDemoMode) return
     if (!supabase) return
     let active = true
     void supabase.functions.invoke('public-booking', { body: { action: 'bootstrap', slug: 'berlin-barber' } }).then(({ data, error }) => {
@@ -116,8 +126,17 @@ export default function App() {
   }
 
   const confirmBooking = async (customer: CustomerData) => {
-    if (!supabase || !booking.barberId || !booking.dateIso || !booking.time) return
+    if ((!supabase && !isDemoMode) || !booking.barberId || !booking.dateIso || !booking.time) return
     setIsSubmitting(true)
+    if (isDemoMode) {
+      const cancellationToken = crypto.randomUUID()
+      setBooking((current) => ({ ...current, customer, reservationCode: `DEMO-${Date.now().toString().slice(-5)}`, cancellationToken }))
+      setOccupied((current) => [...current, { barberId: booking.barberId!, dateIso: booking.dateIso!, time: booking.time! }])
+      setIsSubmitting(false)
+      navigateTo('confirmation', 'forward')
+      return
+    }
+    if (!supabase) return
     const { data, error } = await supabase.functions.invoke('public-booking', { body: { action: 'book', slug: business.slug, barberId: booking.barberId, dateIso: booking.dateIso, time: booking.time, customerName: customer.name, customerPhone: customer.phone } })
     setIsSubmitting(false)
     if (error || !data) {

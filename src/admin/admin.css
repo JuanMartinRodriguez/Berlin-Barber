@@ -585,3 +585,27 @@
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; }
 }
+.demo-mode-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 18px clamp(16px, 3vw, 38px) 0;
+  padding: 11px 15px;
+  border: 1px solid rgba(32, 211, 229, 0.32);
+  border-radius: 14px;
+  color: #d9faff;
+  background: linear-gradient(105deg, rgba(116, 77, 208, 0.18), rgba(22, 185, 207, 0.14));
+}
+
+.demo-mode-banner span {
+  color: var(--admin-muted);
+  font-size: 0.84rem;
+}
+
+@media (max-width: 620px) {
+  .demo-mode-banner {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}

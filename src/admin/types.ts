@@ -22,6 +22,7 @@ export interface AdminAppointment {
   source: 'Online' | 'Manual'
   service?: string
   serviceId?: string
+  durationMinutes: number
   amount?: number
   paymentMethod?: 'Efectivo' | 'Transferencia' | 'Tarjeta'
   recurringSeriesId?: string
@@ -30,8 +31,10 @@ export interface AdminAppointment {
 
 export interface AdminService {
   id: string
+  barberId: Barber['id']
   name: string
   price: number
+  durationMinutes: number
 }
 
 export interface ScheduleSettings {

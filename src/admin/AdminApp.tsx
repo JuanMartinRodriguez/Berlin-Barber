@@ -96,10 +96,9 @@ export function AdminApp() {
     setSchedules((barbers ?? []).map((barber) => {
       const rows = (weeklyRows ?? []).filter((row) => row.barber_id === barber.id)
       const reference = rows.find((row) => row.is_working && row.start_time && row.end_time)
-      const interval = barber.slot_interval_minutes === 45 || barber.slot_interval_minutes === 60 ? barber.slot_interval_minutes : 30
       return {
         barberId: barber.id,
-        interval,
+        interval: 30,
         workdays: rows.filter((row) => row.is_working).map((row) => row.weekday),
         start: shortTime(reference?.start_time, '09:00'),
         end: shortTime(reference?.end_time, '19:00'),
@@ -125,8 +124,8 @@ export function AdminApp() {
     if (!supabase) return
     setAppointmentsLoading(true)
     const [{ data: appointmentRows, error: appointmentsError }, { data: serviceRows, error: servicesError }] = await Promise.all([
-      supabase.from('appointments').select('id, barber_id, service_id, recurring_series_id, appointment_date, start_time, customer_name, customer_phone, status, source, service_name, final_amount, payment_method').eq('business_id', businessId).order('appointment_date').order('start_time'),
-      supabase.from('services').select('id, name, price').eq('business_id', businessId).eq('active', true).order('display_order'),
+      supabase.from('appointments').select('id, barber_id, service_id, recurring_series_id, appointment_date, start_time, duration_minutes, customer_name, customer_phone, status, source, service_name, final_amount, payment_method').eq('business_id', businessId).order('appointment_date').order('start_time'),
+      supabase.from('services').select('id, barber_id, name, price, duration_minutes').eq('business_id', businessId).eq('active', true).order('display_order'),
     ])
     if (appointmentsError || servicesError) {
       showNotice(appointmentsError?.message ?? servicesError?.message ?? 'No pudimos cargar la agenda.', 'error')
@@ -138,6 +137,7 @@ export function AdminApp() {
       id: row.id,
       dateIso: row.appointment_date,
       time: shortTime(row.start_time, '00:00'),
+      durationMinutes: row.duration_minutes,
       customer: row.customer_name,
       phone: row.customer_phone,
       barberId: row.barber_id,
@@ -149,7 +149,7 @@ export function AdminApp() {
       paymentMethod: row.payment_method === 'cash' ? 'Efectivo' : row.payment_method === 'transfer' ? 'Transferencia' : row.payment_method === 'card' ? 'Tarjeta' : undefined,
       recurringSeriesId: row.recurring_series_id ?? undefined,
     })))
-    setServices((serviceRows ?? []).map((row) => ({ id: row.id, name: row.name, price: Number(row.price) })))
+    setServices((serviceRows ?? []).map((row) => ({ id: row.id, barberId: row.barber_id, name: row.name, price: Number(row.price), durationMinutes: row.duration_minutes })))
     setAppointmentsLoading(false)
   }, [])
 
@@ -277,7 +277,7 @@ export function AdminApp() {
   let content
   if (section === 'cash' && role === 'owner') content = <CashView appointments={appointments} members={members} loading={appointmentsLoading} />
   else if (section === 'schedule') content = <ScheduleView businessId={profile.businessId} currentUserId={profile.userId} role={role} members={members} loading={availabilityLoading || membersLoading} schedules={schedules} exceptions={exceptions} onSchedulesChange={setSchedules} onExceptionsChange={setExceptions} onNotice={showNotice} />
-  else if (section === 'services' && role === 'owner') content = <ServicesView businessId={profile.businessId} onServicesChange={() => loadAppointments(profile.businessId)} onNotice={showNotice} />
+  else if (section === 'services' && role === 'owner') content = <ServicesView businessId={profile.businessId} currentUserId={profile.userId} role={role} members={members} onServicesChange={() => loadAppointments(profile.businessId)} onNotice={showNotice} />
   else if (section === 'barbers' && role === 'owner') content = <BarbersView members={members} loading={membersLoading} onMembersChange={setMembers} onRefresh={() => loadMembers(profile.businessId)} onNotice={showNotice} />
   else if (section === 'settings' && role === 'owner') content = <SettingsView businessId={profile.businessId} settings={settings} onSettingsChange={setSettings} onNotice={showNotice} onOpenShare={() => setShowShare(true)} />
   else content = <AgendaView businessId={profile.businessId} currentUserId={profile.userId} role={role} members={members} services={services} loading={appointmentsLoading} appointments={appointments} schedules={schedules} exceptions={exceptions} onAppointmentsChange={setAppointments} onRefresh={() => loadAppointments(profile.businessId)} onNotice={showNotice} onOpenShare={() => setShowShare(true)} />

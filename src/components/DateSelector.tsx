@@ -43,7 +43,7 @@ export function DateSelector({ days, selectedIso, disabled, onSelect }: DateSele
   return (
     <section className={`booking-section${disabled ? ' is-disabled' : ''}`} aria-labelledby="date-title">
       <div className="section-heading">
-        <span className="section-number">2</span>
+        <span className="section-number">3</span>
         <h2 id="date-title">Elegí el día</h2>
       </div>
       {disabled ? (

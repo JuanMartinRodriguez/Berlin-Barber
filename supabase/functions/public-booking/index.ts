@@ -10,6 +10,7 @@ interface RequestPayload {
   action?: 'bootstrap' | 'book' | 'cancellation' | 'cancel'
   slug?: string
   barberId?: string
+  serviceId?: string
   dateIso?: string
   time?: string
   customerName?: string
@@ -22,15 +23,43 @@ function timeToMinutes(value: string): number {
   return hours * 60 + minutes
 }
 
-function validSlot(start: string, end: string, breakStart: string | null, breakEnd: string | null, interval: number, requested: string): boolean {
+function validSlot(
+  start: string,
+  end: string,
+  breakStart: string | null,
+  breakEnd: string | null,
+  durationMinutes: number,
+  requested: string,
+  occupied: Array<{ start_time: string; duration_minutes: number }>,
+): boolean {
   const opening = timeToMinutes(start)
   const closing = timeToMinutes(end)
   const pauseStart = breakStart ? timeToMinutes(breakStart) : null
   const pauseEnd = breakEnd ? timeToMinutes(breakEnd) : null
   const requestedMinutes = timeToMinutes(requested)
-  for (let current = opening; current + interval <= closing; current += interval) {
-    const outsidePause = pauseStart === null || pauseEnd === null || current + interval <= pauseStart || current >= pauseEnd
-    if (outsidePause && current === requestedMinutes) return true
+  const workBlocks: Array<[number, number]> = pauseStart !== null && pauseEnd !== null
+    ? [[opening, Math.min(pauseStart, closing)], [Math.max(pauseEnd, opening), closing]]
+    : [[opening, closing]]
+  const occupiedRanges = occupied
+    .map((item) => [timeToMinutes(item.start_time), timeToMinutes(item.start_time) + item.duration_minutes] as [number, number])
+    .sort((a, b) => a[0] - b[0])
+
+  for (const [blockStart, blockEnd] of workBlocks) {
+    if (blockStart >= blockEnd) continue
+    const freeBlocks: Array<[number, number]> = []
+    let cursor = blockStart
+    for (const [occupiedStart, occupiedEnd] of occupiedRanges) {
+      if (occupiedEnd <= cursor || occupiedStart >= blockEnd) continue
+      if (occupiedStart > cursor) freeBlocks.push([cursor, Math.min(occupiedStart, blockEnd)])
+      cursor = Math.max(cursor, Math.min(occupiedEnd, blockEnd))
+      if (cursor >= blockEnd) break
+    }
+    if (cursor < blockEnd) freeBlocks.push([cursor, blockEnd])
+    for (const [freeStart, freeEnd] of freeBlocks) {
+      for (let current = freeStart; current + durationMinutes <= freeEnd; current += 30) {
+        if (current === requestedMinutes) return true
+      }
+    }
   }
   return false
 }
@@ -109,15 +138,18 @@ Deno.serve(async (request) => {
 
     if (payload.action === 'bootstrap') {
       const lastDate = addDays(today, 20)
-      const [{ data: barbers, error: barbersError }, { data: schedules, error: schedulesError }, { data: exceptions, error: exceptionsError }, { data: occupied, error: occupiedError }] = await Promise.all([
+      const [{ data: barbers, error: barbersError }, { data: services, error: servicesError }, { data: schedules, error: schedulesError }, { data: exceptions, error: exceptionsError }, { data: occupied, error: occupiedError }] = await Promise.all([
         admin.from('barbers').select('id, display_name, initials, slot_interval_minutes').eq('business_id', business.id).eq('active', true).order('created_at'),
+        admin.from('services').select('id, barber_id, name, price, duration_minutes').eq('business_id', business.id).eq('active', true).order('display_order'),
         admin.from('weekly_schedules').select('barber_id, weekday, is_working, start_time, end_time, break_start, break_end').eq('business_id', business.id),
         admin.from('schedule_exceptions').select('barber_id, exception_date, is_closed, start_time, end_time, break_start, break_end').eq('business_id', business.id).gte('exception_date', today).lte('exception_date', lastDate),
-        admin.from('appointments').select('barber_id, appointment_date, start_time').eq('business_id', business.id).in('status', ['confirmed', 'completed']).gte('appointment_date', today).lte('appointment_date', lastDate),
+        admin.from('appointments').select('barber_id, appointment_date, start_time, duration_minutes').eq('business_id', business.id).in('status', ['confirmed', 'completed']).gte('appointment_date', today).lte('appointment_date', lastDate),
       ])
-      const error = barbersError ?? schedulesError ?? exceptionsError ?? occupiedError
+      const error = barbersError ?? servicesError ?? schedulesError ?? exceptionsError ?? occupiedError
       if (error) return Response.json({ message: error.message }, { status: 500, headers: corsHeaders })
-      return Response.json({ business, barbers, schedules, exceptions, occupied, today, currentTime }, { headers: corsHeaders })
+      const activeBarberIds = new Set((barbers ?? []).map((barber) => barber.id))
+      const availableServices = (services ?? []).filter((service) => activeBarberIds.has(service.barber_id))
+      return Response.json({ business, barbers, services: availableServices, schedules, exceptions, occupied, today, currentTime }, { headers: corsHeaders })
     }
 
     if (payload.action !== 'book') return Response.json({ message: 'Acción inválida' }, { status: 400, headers: corsHeaders })
@@ -130,28 +162,33 @@ Deno.serve(async (request) => {
 
     const { data: barber } = await admin.from('barbers').select('id, profile_user_id, slot_interval_minutes').eq('id', payload.barberId).eq('business_id', business.id).eq('active', true).single()
     if (!barber) return Response.json({ message: 'El barbero no está disponible' }, { status: 400, headers: corsHeaders })
+    const { data: service } = await admin.from('services').select('id, name, price, duration_minutes').eq('id', payload.serviceId).eq('barber_id', barber.id).eq('business_id', business.id).eq('active', true).single()
+    if (!service) return Response.json({ message: 'El servicio no está disponible para este barbero' }, { status: 400, headers: corsHeaders })
 
     const weekday = new Date(`${dateIso}T12:00:00Z`).getUTCDay()
-    const [{ data: weekly }, { data: exception }] = await Promise.all([
+    const [{ data: weekly }, { data: exception }, { data: occupiedAppointments }] = await Promise.all([
       admin.from('weekly_schedules').select('is_working, start_time, end_time, break_start, break_end').eq('barber_id', barber.id).eq('weekday', weekday).single(),
       admin.from('schedule_exceptions').select('is_closed, start_time, end_time, break_start, break_end').eq('barber_id', barber.id).eq('exception_date', dateIso).maybeSingle(),
+      admin.from('appointments').select('start_time, duration_minutes').eq('barber_id', barber.id).eq('appointment_date', dateIso).in('status', ['confirmed', 'completed']),
     ])
     if (exception?.is_closed || (!exception && !weekly?.is_working)) return Response.json({ message: 'Ese día no está disponible' }, { status: 409, headers: corsHeaders })
     const activeHours = exception ?? weekly
-    if (!activeHours?.start_time || !activeHours.end_time || !validSlot(activeHours.start_time, activeHours.end_time, activeHours.break_start, activeHours.break_end, barber.slot_interval_minutes, requestedTime)) {
+    if (!activeHours?.start_time || !activeHours.end_time || !validSlot(activeHours.start_time, activeHours.end_time, activeHours.break_start, activeHours.break_end, service.duration_minutes, requestedTime, occupiedAppointments ?? [])) {
       return Response.json({ message: 'Ese horario no está disponible' }, { status: 409, headers: corsHeaders })
     }
 
     const { data: appointment, error: appointmentError } = await admin.from('appointments').insert({
       business_id: business.id,
       barber_id: barber.id,
+      service_id: service.id,
       appointment_date: dateIso,
       start_time: requestedTime,
-      duration_minutes: barber.slot_interval_minutes,
+      duration_minutes: service.duration_minutes,
       customer_name: name,
       customer_phone: phone,
       status: 'confirmed',
       source: 'online',
+      service_name: service.name,
     }).select('id, cancellation_token').single()
     if (appointmentError) {
       const occupied = appointmentError.code === '23P01'
@@ -159,7 +196,7 @@ Deno.serve(async (request) => {
     }
 
     if (barber.profile_user_id) {
-      const notificationBody = `${name} reservó el ${dateIso.split('-').reverse().join('/')} a las ${requestedTime}.`
+      const notificationBody = `${name} reservó ${service.name} (${service.duration_minutes} min) el ${dateIso.split('-').reverse().join('/')} a las ${requestedTime}.`
       await admin.from('notifications').insert({
         business_id: business.id,
         recipient_user_id: barber.profile_user_id,

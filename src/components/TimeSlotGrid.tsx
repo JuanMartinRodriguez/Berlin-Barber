@@ -49,11 +49,12 @@ function TimeSlotSkeleton() {
 export function TimeSlotGrid({ slots, selectedTime, disabled, loading, onSelect }: TimeSlotGridProps) {
   const morning = slots.filter((slot) => slot.period === 'morning')
   const afternoon = slots.filter((slot) => slot.period === 'afternoon')
+  const selectedTimeExpired = Boolean(selectedTime && !slots.some((slot) => slot.time === selectedTime && slot.available))
 
   return (
     <section className={`booking-section${disabled ? ' is-disabled' : ''}`} aria-labelledby="time-title" aria-busy={loading}>
       <div className="section-heading">
-        <span className="section-number">3</span>
+        <span className="section-number">4</span>
         <h2 id="time-title">Elegí el horario</h2>
       </div>
       {disabled ? (
@@ -62,6 +63,7 @@ export function TimeSlotGrid({ slots, selectedTime, disabled, loading, onSelect 
         <TimeSlotSkeleton />
       ) : (
         <div className="time-periods">
+          {selectedTimeExpired && <p className="section-hint" role="status">Ese horario acaba de ocuparse. Elegí otro disponible.</p>}
           <Period title="Turnos de la mañana" slots={morning} selectedTime={selectedTime} onSelect={onSelect} />
           <Period title="Turnos de la tarde" slots={afternoon} selectedTime={selectedTime} onSelect={onSelect} />
         </div>

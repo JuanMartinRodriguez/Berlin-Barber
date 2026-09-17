@@ -1,6 +1,6 @@
 import { ArrowLeft, CircleAlert, LockKeyhole } from 'lucide-react'
 import { type FormEvent, useState } from 'react'
-import type { Barber, BookingState, CustomerData, PublicBusiness } from '../types'
+import type { Barber, BookingState, CustomerData, PublicBusiness, PublicService } from '../types'
 import { AppHeader } from './AppHeader'
 import { BookingSummary } from './BookingSummary'
 import { LegalModal, type LegalDocument } from './LegalModal'
@@ -10,6 +10,7 @@ interface CustomerDataStepProps {
   booking: BookingState
   business: PublicBusiness
   barbers: Barber[]
+  services: PublicService[]
   isSubmitting: boolean
   onBack: (customer: CustomerData) => void
   onConfirm: (customer: CustomerData) => void
@@ -19,7 +20,7 @@ function phoneDigits(phone: string): string {
   return phone.replace(/\D/g, '')
 }
 
-export function CustomerDataStep({ booking, business, barbers, isSubmitting, onBack, onConfirm }: CustomerDataStepProps) {
+export function CustomerDataStep({ booking, business, barbers, services, isSubmitting, onBack, onConfirm }: CustomerDataStepProps) {
   const [customer, setCustomer] = useState(booking.customer)
   const [acceptedTerms, setAcceptedTerms] = useState(false)
   const [touched, setTouched] = useState({ name: false, phone: false })
@@ -53,7 +54,7 @@ export function CustomerDataStep({ booking, business, barbers, isSubmitting, onB
       <div className="form-layout">
         <div>
           <h2 className="content-title">Resumen del turno</h2>
-          <BookingSummary booking={booking} business={business} barbers={barbers} detailed />
+          <BookingSummary booking={booking} business={business} barbers={barbers} services={services} detailed />
         </div>
 
         <form className="customer-form" onSubmit={handleSubmit} noValidate>

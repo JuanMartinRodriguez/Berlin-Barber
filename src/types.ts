@@ -4,6 +4,14 @@ export interface Barber {
   initials: string
 }
 
+export interface PublicService {
+  id: string
+  barberId: Barber['id']
+  name: string
+  price: number
+  durationMinutes: number
+}
+
 export interface AvailableDay {
   iso: string
   date: Date
@@ -25,6 +33,7 @@ export interface CustomerData {
 
 export interface BookingState {
   barberId: Barber['id'] | null
+  serviceId: string | null
   dateIso: string | null
   time: string | null
   customer: CustomerData

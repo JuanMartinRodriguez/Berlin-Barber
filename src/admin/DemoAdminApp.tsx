@@ -18,9 +18,9 @@ const demoMembers: AdminTeamMember[] = [
 ]
 
 const demoServices: AdminService[] = [
-  { id: 'demo-cut', name: 'Corte clásico', price: 15000 },
-  { id: 'demo-combo', name: 'Corte y barba', price: 21000 },
-  { id: 'demo-beard', name: 'Barba', price: 10000 },
+  { id: 'demo-cut', barberId: 'pedro', name: 'Corte clásico', price: 15000, durationMinutes: 30 },
+  { id: 'demo-combo', barberId: 'pedro', name: 'Corte y barba', price: 21000, durationMinutes: 45 },
+  { id: 'demo-beard', barberId: 'gonzalo', name: 'Barba', price: 10000, durationMinutes: 30 },
 ]
 
 const serviceRows = demoServices.map((service, index) => ({ ...service, active: true, displayOrder: index + 1 }))
@@ -44,7 +44,7 @@ export function DemoAdminApp() {
   let view
   if (section === 'cash') view = <CashView appointments={appointments} members={members} loading={false} />
   else if (section === 'schedule') view = <ScheduleView businessId="demo-business" currentUserId="demo-owner" role="owner" members={members} loading={false} schedules={schedules} exceptions={exceptions} onSchedulesChange={setSchedules} onExceptionsChange={setExceptions} onNotice={showNotice} />
-  else if (section === 'services') view = <ServicesView businessId="demo-business" demoServices={serviceRows} onServicesChange={async () => undefined} onNotice={showNotice} />
+  else if (section === 'services') view = <ServicesView businessId="demo-business" currentUserId="demo-owner" role="owner" members={members} demoServices={serviceRows} onServicesChange={async () => undefined} onNotice={showNotice} />
   else if (section === 'barbers') view = <BarbersView members={members} loading={false} onMembersChange={setMembers} onRefresh={async () => undefined} onNotice={showNotice} />
   else if (section === 'settings') view = <SettingsView businessId="demo-business" settings={settings} onSettingsChange={setSettings} onNotice={showNotice} onOpenShare={() => showNotice('El enlace real se genera desde producción.', 'info')} />
   else view = <AgendaView businessId="demo-business" currentUserId="demo-owner" role="owner" members={members} services={demoServices} loading={false} appointments={appointments} schedules={schedules} exceptions={exceptions} onAppointmentsChange={setAppointments} onRefresh={async () => undefined} onNotice={showNotice} onOpenShare={() => showNotice('El enlace real se genera desde producción.', 'info')} />

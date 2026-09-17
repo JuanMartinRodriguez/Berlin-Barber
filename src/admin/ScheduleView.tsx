@@ -51,7 +51,7 @@ export function ScheduleView({ businessId, currentUserId, role, members, loading
     }
 
     setSavingSchedule(true)
-    const { error: intervalError } = await client.from('barbers').update({ slot_interval_minutes: schedule.interval }).eq('id', schedule.barberId)
+    const { error: intervalError } = await client.from('barbers').update({ slot_interval_minutes: 30 }).eq('id', schedule.barberId)
     if (intervalError) {
       setSavingSchedule(false)
       onNotice(intervalError.message, 'error')
@@ -145,7 +145,7 @@ export function ScheduleView({ businessId, currentUserId, role, members, loading
       {!loading && schedule && <div className="schedule-layout">
         <div className="admin-card schedule-card">
           <div className="admin-card__header"><div><h2>Horario habitual</h2><span>Se repite todas las semanas</span></div><Clock3 /></div>
-          <div className="schedule-block"><label className="admin-label">Duración de cada turno</label><div className="interval-selector">{([30, 45, 60] as const).map((interval) => <button type="button" key={interval} className={schedule.interval === interval ? 'is-active' : ''} onClick={() => updateSchedule({ interval })}><strong>{interval}</strong><span>minutos</span></button>)}</div></div>
+          <div className="schedule-block"><label className="admin-label">Inicio de los turnos</label><p className="admin-muted">Los turnos comienzan cada 30 minutos. La duración se define en cada servicio.</p></div>
           <div className="schedule-block"><label className="admin-label">Días de trabajo</label><div className="weekday-selector">{weekdays.map((day) => <button type="button" key={day.value} className={schedule.workdays.includes(day.value) ? 'is-active' : ''} onClick={() => toggleDay(day.value)}>{day.label}</button>)}</div></div>
           <div className="schedule-block"><label className="admin-label">Jornada</label><div className="admin-time-row"><label>Desde<TimeSelect value={schedule.start} onChange={(start) => updateSchedule({ start })} /></label><label>Hasta<TimeSelect value={schedule.end} onChange={(end) => updateSchedule({ end })} /></label></div></div>
           <div className="schedule-block"><label className="admin-label">Pausa</label><div className="admin-time-row"><label>Desde<TimeSelect value={schedule.breakStart} onChange={(breakStart) => updateSchedule({ breakStart })} /></label><label>Hasta<TimeSelect value={schedule.breakEnd} onChange={(breakEnd) => updateSchedule({ breakEnd })} /></label></div></div>

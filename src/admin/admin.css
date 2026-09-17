@@ -135,6 +135,10 @@
 .agenda-item--available { grid-template-columns: 3.5rem 2px minmax(0, 1fr) auto; border-color: rgba(22, 184, 117, 0.2); background: linear-gradient(100deg, rgba(22, 184, 117, 0.055), var(--card) 32%); }
 .agenda-item--available .agenda-item__line { background: #3fd483; }
 .agenda-item--available time { color: #57d99d; }
+.agenda-item--blocked { grid-template-columns: 3.5rem 2px minmax(0, 1fr); cursor: default; opacity: 0.72; }
+.agenda-item--blocked:hover { border-color: var(--border); background: var(--card); transform: none; }
+.agenda-item--blocked .agenda-item__line { background: #65677a; }
+.agenda-item--blocked .agenda-item__availability strong { color: var(--muted); }
 .agenda-item__availability strong, .agenda-item__availability small { display: block; }
 .agenda-item__availability strong { color: #57d99d; font-size: 0.75rem; }
 .agenda-item__availability small { margin-top: 0.18rem; color: var(--muted); font-size: 0.6rem; }
@@ -329,6 +333,8 @@
 .service-card__content { min-width: 0; }
 .service-card__content h2 { margin: 0.42rem 0 0.12rem; overflow: hidden; font-size: 0.82rem; text-overflow: ellipsis; white-space: nowrap; }
 .service-card__content > strong { color: #62dba3; font-size: 0.76rem; }
+.service-card__content > small { display: flex; align-items: center; gap: 0.3rem; margin-top: 0.3rem; color: var(--muted); font-size: 0.58rem; }
+.service-card__content > small svg { color: var(--cyan); }
 .service-card__actions { display: flex; gap: 0.4rem; }
 .service-card__actions .admin-icon-button { width: 2.35rem; height: 2.35rem; }
 .services-empty { gap: 0.4rem; }

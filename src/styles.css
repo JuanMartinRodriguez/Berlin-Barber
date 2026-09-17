@@ -229,6 +229,18 @@ button, a, input { -webkit-tap-highlight-color: transparent; }
 
 .barber-name { overflow: hidden; font-size: 0.8rem; font-weight: 700; line-height: 1.25; }
 
+.service-option-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); }
+.service-option { position: relative; display: flex; min-width: 0; min-height: 4.5rem; align-items: center; justify-content: space-between; gap: var(--space-3); padding: 0.8rem 2.2rem 0.8rem 0.9rem; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface-soft); color: var(--text); cursor: pointer; text-align: left; transition: border-color var(--transition), background var(--transition), transform var(--transition); }
+.service-option:hover { border-color: #40435e; }
+.service-option:active { transform: scale(0.985); }
+.service-option.is-selected { background: var(--gradient-selected-strong); transform: translateY(-2px); }
+.service-option > span { min-width: 0; }
+.service-option strong, .service-option small { display: block; }
+.service-option strong { overflow: hidden; font-size: 0.78rem; text-overflow: ellipsis; white-space: nowrap; }
+.service-option small { display: flex; align-items: center; gap: 0.3rem; margin-top: 0.35rem; color: var(--muted); font-size: 0.65rem; }
+.service-option small svg { color: var(--cyan); }
+.service-option > b { flex: 0 0 auto; color: #62dba3; font-size: 0.7rem; }
+
 .selection-mark {
   position: absolute;
   top: 0.45rem;
@@ -364,7 +376,7 @@ button, a, input { -webkit-tap-highlight-color: transparent; }
 .booking-summary { margin-bottom: var(--space-3); animation: summaryEnter 360ms cubic-bezier(0.22, 1, 0.36, 1) both; }
 .bottom-dock .booking-summary { padding: 0.65rem 0.75rem; border: 1px solid rgba(20, 203, 229, 0.18); border-radius: var(--radius-md); background: rgba(19, 20, 33, 0.78); }
 .summary-ready { display: flex; align-items: center; gap: 0.35rem; margin-bottom: 0.55rem; color: var(--cyan); font-size: 0.65rem; font-weight: 800; letter-spacing: 0.02em; }
-.summary-items { display: grid; grid-template-columns: 0.8fr 1.45fr 0.6fr; gap: var(--space-2); }
+.summary-items { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-2); }
 
 .summary-item { display: flex; min-width: 0; align-items: flex-start; gap: 0.45rem; color: var(--text); font-size: 0.72rem; font-weight: 650; line-height: 1.25; }
 .summary-item svg { flex: 0 0 auto; color: var(--cyan); }
@@ -546,6 +558,7 @@ input:checked + .custom-check::after { content: ''; position: absolute; top: 0.1
   .step-pill,
   .booking-section,
   .barber-card,
+  .service-option,
   .date-slider__control,
   .date-card,
   .time-slot,
@@ -566,6 +579,7 @@ input:checked + .custom-check::after { content: ''; position: absolute; top: 0.1
   .step-pill,
   .booking-section,
   .barber-card:not(.is-selected),
+  .service-option,
   .date-slider__control,
   .date-card,
   .time-slot,
@@ -599,13 +613,14 @@ input:checked + .custom-check::after { content: ''; position: absolute; top: 0.1
   animation: animatedEdgeFlow 8s ease-in-out infinite;
 }
 
-:where(.barber-card.is-selected, .date-card.is-selected, .time-slot.is-selected)::before,
+:where(.barber-card.is-selected, .service-option.is-selected, .date-card.is-selected, .time-slot.is-selected)::before,
 .barber-card.is-selected::after { opacity: 1; animation-duration: 5.5s; }
 
 :where(
   .step-pill,
   .booking-section,
   .barber-card,
+  .service-option,
   .date-slider__control,
   .date-card,
   .time-slot,
@@ -684,6 +699,7 @@ html[data-navigation-direction="backward"]::view-transition-new(root) { animatio
 @media (max-width: 370px) {
   .page-shell { padding-inline: 0.75rem; }
   .barber-grid { grid-template-columns: 1fr; }
+  .service-option-grid { grid-template-columns: 1fr; }
   .page-shell--with-dock { padding-bottom: 16.5rem; }
   .summary-items { grid-template-columns: 1fr 1.25fr; }
   .summary-item:last-child { grid-column: 1 / -1; }

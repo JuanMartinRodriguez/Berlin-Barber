@@ -1,5 +1,5 @@
 import { CalendarCheck2, Check, Copy, RotateCcw, Scissors } from 'lucide-react'
-import type { Barber, BookingState, PublicBusiness } from '../types'
+import type { Barber, BookingState, PublicBusiness, PublicService } from '../types'
 import { formatFullDate } from '../utils/dates'
 import { PrimaryButton } from './PrimaryButton'
 import { WhatsAppIcon } from './WhatsAppIcon'
@@ -8,14 +8,16 @@ interface ConfirmationStepProps {
   booking: BookingState
   business: PublicBusiness
   barbers: Barber[]
+  services: PublicService[]
   onCopy: () => void
   onWhatsApp: () => void
   onRestart: () => void
 }
 
-export function ConfirmationStep({ booking, business, barbers, onCopy, onWhatsApp, onRestart }: ConfirmationStepProps) {
+export function ConfirmationStep({ booking, business, barbers, services, onCopy, onWhatsApp, onRestart }: ConfirmationStepProps) {
   const barber = barbers.find((item) => item.id === booking.barberId)
-  if (!booking.dateIso || !booking.time || !booking.reservationCode || !barber) return null
+  const service = services.find((item) => item.id === booking.serviceId)
+  if (!booking.dateIso || !booking.time || !booking.reservationCode || !barber || !service) return null
 
   return (
     <main className="page-shell confirmation-page view-enter">
@@ -36,6 +38,7 @@ export function ConfirmationStep({ booking, business, barbers, onCopy, onWhatsAp
         <dl className="receipt__details">
           <div><dt>Cliente</dt><dd>{booking.customer.name}</dd></div>
           <div><dt>Barbero</dt><dd>{barber.name}</dd></div>
+          <div><dt>Servicio</dt><dd>{service.name} · {service.durationMinutes} min</dd></div>
           <div><dt>Fecha</dt><dd>{formatFullDate(booking.dateIso)}</dd></div>
           <div><dt>Horario</dt><dd>{booking.time} hs</dd></div>
           <div className="receipt__code"><dt>Código de reserva</dt><dd>{booking.reservationCode}</dd></div>

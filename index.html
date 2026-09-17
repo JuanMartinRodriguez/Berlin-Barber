@@ -13,7 +13,16 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <link rel="icon" href="/favicon-v2.ico?v=20260916" sizes="any" />
     <link rel="icon" type="image/png" sizes="48x48" href="/favicon-v2-48.png?v=20260916" />
-    <link rel="manifest" href="/manifest.webmanifest?v=20260916" />
+    <script>
+      (() => {
+        const adminArea = location.pathname.startsWith('/admin') || location.pathname === '/login'
+        const manifest = document.createElement('link')
+        manifest.rel = 'manifest'
+        manifest.href = adminArea ? '/manifest.webmanifest?v=20260916' : '/booking.webmanifest?v=20260917'
+        document.head.appendChild(manifest)
+        if (adminArea) document.querySelector('meta[name="apple-mobile-web-app-title"]').content = 'Berlin Barber Gestión'
+      })()
+    </script>
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon-v2.png?v=20260916" />
     <title>Reservas | Berlin Barber</title>
   </head>

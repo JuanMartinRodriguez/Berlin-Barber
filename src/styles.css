@@ -190,6 +190,24 @@ button, a, input { -webkit-tap-highlight-color: transparent; }
 }
 
 .section-hint { margin: -0.25rem 0 0; color: #77798d; font-size: 0.82rem; }
+.install-booking { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-3); overflow: hidden; margin-bottom: var(--space-5); padding: 0.85rem; border: 1px solid transparent; border-radius: var(--radius-lg); background: linear-gradient(var(--card), var(--card)) padding-box, var(--gradient-primary) border-box; box-shadow: var(--shadow-card); }
+.install-booking::after { content: ''; position: absolute; width: 7rem; height: 7rem; top: -5.5rem; right: 4rem; border-radius: 50%; background: rgba(20, 203, 229, 0.12); filter: blur(14px); pointer-events: none; }
+.install-booking__icon { display: grid; width: 2.5rem; height: 2.5rem; place-items: center; border: 1px solid rgba(20, 203, 229, 0.24); border-radius: 0.8rem; background: rgba(20, 203, 229, 0.08); color: var(--cyan); }
+.install-booking strong, .install-booking small { display: block; }
+.install-booking strong { font-size: 0.76rem; }
+.install-booking small { margin-top: 0.18rem; color: var(--muted); font-size: 0.64rem; line-height: 1.4; }
+.install-booking > button { position: relative; z-index: 1; display: flex; min-height: 2.45rem; align-items: center; justify-content: center; gap: 0.4rem; padding: 0 0.8rem; border: 1px solid rgba(139, 92, 246, 0.38); border-radius: 0.75rem; background: linear-gradient(115deg, rgba(139, 92, 246, 0.19), rgba(20, 203, 229, 0.13)); color: var(--text); cursor: pointer; font-size: 0.67rem; font-weight: 800; white-space: nowrap; }
+.install-booking > button:hover { border-color: rgba(20, 203, 229, 0.55); }
+.install-booking--prominent { margin-top: var(--space-5); background: linear-gradient(rgba(18, 20, 34, 0.96), rgba(18, 20, 34, 0.96)) padding-box, var(--gradient-primary) border-box; }
+.install-guide ol { display: grid; gap: var(--space-3); margin: var(--space-4) 0 0; padding: 0; list-style: none; }
+.install-guide li { display: flex; align-items: flex-start; gap: var(--space-3); }
+.install-guide li > span, .install-guide li > b { display: grid; width: 2rem; height: 2rem; flex: 0 0 auto; place-items: center; border: 1px solid rgba(20, 203, 229, 0.25); border-radius: 50%; background: rgba(20, 203, 229, 0.07); color: var(--cyan); font-size: 0.72rem; }
+.install-guide li strong, .install-guide li small { display: block; }
+.install-guide li strong { font-size: 0.78rem; }
+.install-guide li small { margin-top: 0.2rem; color: var(--muted); font-size: 0.68rem; line-height: 1.45; }
+.install-guide__generic { display: flex; align-items: center; gap: var(--space-3); margin-top: var(--space-4); padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--card); }
+.install-guide__generic > svg { flex: 0 0 auto; color: var(--cyan); }
+.install-guide__generic p { margin: 0; }
 .barber-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); }
 
 .barber-card {
@@ -704,6 +722,8 @@ html[data-navigation-direction="backward"]::view-transition-new(root) { animatio
   .summary-items { grid-template-columns: 1fr 1.25fr; }
   .summary-item:last-child { grid-column: 1 / -1; }
   .bottom-dock { padding-inline: 0.75rem; }
+  .install-booking { grid-template-columns: auto minmax(0, 1fr); }
+  .install-booking > button { grid-column: 1 / -1; }
 }
 
 @media (prefers-reduced-motion: reduce) {

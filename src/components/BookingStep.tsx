@@ -3,6 +3,7 @@ import { AppHeader } from './AppHeader'
 import { BarberSelector } from './BarberSelector'
 import { BookingSummary } from './BookingSummary'
 import { DateSelector } from './DateSelector'
+import { InstallBookingApp } from './InstallBookingApp'
 import { PrimaryButton } from './PrimaryButton'
 import { ServiceSelector } from './ServiceSelector'
 import { TimeSlotGrid } from './TimeSlotGrid'
@@ -33,6 +34,8 @@ export function BookingStep({ booking, business, barbers, services, days, slots,
         <h1>Reservá tu turno</h1>
         <p>Elegí el servicio, quién te atiende y cuándo querés venir.</p>
       </div>
+
+      <InstallBookingApp />
 
       <ServiceSelector selectedId={booking.serviceId} services={services} disabled={availabilityLoading} onSelect={onServiceSelect} />
       <BarberSelector selectedId={booking.barberId} barbers={barbers} disabled={!booking.serviceId} onSelect={onBarberSelect} />

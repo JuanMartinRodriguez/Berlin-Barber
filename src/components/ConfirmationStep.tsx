@@ -2,6 +2,7 @@ import { CalendarCheck2, Check, Copy, RotateCcw, Scissors } from 'lucide-react'
 import type { Barber, BookingState, PublicBusiness, PublicService } from '../types'
 import { formatFullDate } from '../utils/dates'
 import { PrimaryButton } from './PrimaryButton'
+import { InstallBookingApp } from './InstallBookingApp'
 import { WhatsAppIcon } from './WhatsAppIcon'
 
 interface ConfirmationStepProps {
@@ -49,6 +50,8 @@ export function ConfirmationStep({ booking, business, barbers, services, onCopy,
         <Scissors size={20} />
         <div><strong>Guardá tu enlace de cancelación.</strong><span>Lo vas a necesitar si no podés asistir.</span></div>
       </div>
+
+      <InstallBookingApp prominent />
 
       <div className="confirmation-actions">
         <PrimaryButton type="button" className="whatsapp-button" onClick={onWhatsApp}><span className="whatsapp-button__icon"><WhatsAppIcon /></span> Avisar a la barbería por WhatsApp</PrimaryButton>

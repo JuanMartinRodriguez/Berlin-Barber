@@ -57,10 +57,10 @@ export default function App() {
     noticeTimeout.current = window.setTimeout(() => setNotice(null), 2600)
   }
   const days = useMemo(() => getNextDays(), [])
-  const availableBarbers = useMemo(() => {
-    const service = services.find((item) => item.id === booking.serviceId)
-    return service ? barbers.filter((barber) => barber.id === service.barberId) : []
-  }, [barbers, booking.serviceId, services])
+  const availableServices = useMemo(
+    () => booking.barberId ? services.filter((service) => service.barberId === booking.barberId) : [],
+    [booking.barberId, services],
+  )
   const slots = useMemo(() => {
     if (!booking.barberId || !booking.serviceId || !booking.dateIso) return []
     const schedule = schedules.find((item) => item.barberId === booking.barberId)
@@ -153,11 +153,11 @@ export default function App() {
   }
 
   const selectBarber = (barberId: Barber['id']) => {
-    setBooking((current) => ({ ...current, barberId, dateIso: null, time: null }))
+    setBooking((current) => ({ ...current, barberId, serviceId: null, dateIso: null, time: null }))
   }
 
   const selectService = (serviceId: string) => {
-    setBooking((current) => ({ ...current, serviceId, barberId: null, dateIso: null, time: null }))
+    setBooking((current) => ({ ...current, serviceId, dateIso: null, time: null }))
   }
 
   const selectDate = (dateIso: string) => {
@@ -274,8 +274,8 @@ export default function App() {
       <BookingStep
         booking={booking}
         business={business}
-        barbers={availableBarbers}
-        services={services}
+        barbers={barbers}
+        services={availableServices}
         days={days}
         slots={slots}
         availabilityLoading={availabilityLoading}

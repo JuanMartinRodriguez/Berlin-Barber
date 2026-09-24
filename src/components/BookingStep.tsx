@@ -32,14 +32,14 @@ export function BookingStep({ booking, business, barbers, services, days, slots,
       <div className="title-block">
         <p className="overline">Agendá en pocos pasos</p>
         <h1>Reservá tu turno</h1>
-        <p>Elegí el servicio, quién te atiende y cuándo querés venir.</p>
+        <p>Elegí quién te atiende, el servicio y cuándo querés venir.</p>
       </div>
 
       <InstallBookingApp />
 
-      <ServiceSelector selectedId={booking.serviceId} services={services} disabled={availabilityLoading} onSelect={onServiceSelect} />
-      <BarberSelector selectedId={booking.barberId} barbers={barbers} disabled={!booking.serviceId} onSelect={onBarberSelect} />
-      <DateSelector days={days} selectedIso={booking.dateIso} disabled={!booking.barberId} onSelect={onDateSelect} />
+      <BarberSelector selectedId={booking.barberId} barbers={barbers} disabled={availabilityLoading} onSelect={onBarberSelect} />
+      <ServiceSelector selectedId={booking.serviceId} services={services} disabled={!booking.barberId || availabilityLoading} onSelect={onServiceSelect} />
+      <DateSelector days={days} selectedIso={booking.dateIso} disabled={!booking.serviceId} onSelect={onDateSelect} />
       <TimeSlotGrid slots={slots} selectedTime={booking.time} disabled={!booking.dateIso} loading={availabilityLoading} onSelect={onTimeSelect} />
 
       <div className="bottom-dock">

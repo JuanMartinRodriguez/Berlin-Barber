@@ -47,7 +47,7 @@ export function DateSelector({ days, selectedIso, disabled, onSelect }: DateSele
         <h2 id="date-title">Elegí el día</h2>
       </div>
       {disabled ? (
-        <p className="section-hint">Primero seleccioná un barbero.</p>
+        <p className="section-hint">Primero seleccioná un servicio.</p>
       ) : (
         <div className="date-slider">
           <strong className="date-slider__month">{monthLabel}</strong>

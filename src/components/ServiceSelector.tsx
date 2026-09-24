@@ -16,10 +16,10 @@ export function ServiceSelector({ services, selectedId, disabled, onSelect }: Se
   return (
     <section className={`booking-section${disabled ? ' is-disabled' : ''}`} aria-labelledby="service-title">
       <div className="section-heading">
-        <span className="section-number">1</span>
+        <span className="section-number">2</span>
         <h2 id="service-title">Elegí el servicio</h2>
       </div>
-      {disabled ? <p className="section-hint">Cargando servicios disponibles.</p> : services.length === 0 ? <p className="section-hint">Todavía no hay servicios disponibles.</p> : (
+      {disabled ? <p className="section-hint">Primero seleccioná un barbero.</p> : services.length === 0 ? <p className="section-hint">Este barbero no tiene servicios disponibles.</p> : (
         <div className="service-option-grid">
           {services.map((service) => {
             const selected = service.id === selectedId
